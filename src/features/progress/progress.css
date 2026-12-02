@@ -338,3 +338,92 @@
   .progress .prog-period-breakdown th[scope="row"] { font-size: 11px; }
   .progress .prog-period-breakdown th[scope="col"] > span:not(.sr-only) { max-width: 75px; margin-left: auto; line-height: 1.5; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Palette correction.
+
+   Everything above was built on its own greys — #1c1e20, #17191b, #202224,
+   #141618 — which are blue next to the app's neutral #0a0a0a / #181818 / #242424.
+   Stacked two deep inside a card that is itself inside a page, the result was a
+   screen that looked like it came from somewhere else, and the panels read as
+   boxes floating on a page rather than as the page.
+
+   So: no fills, no gradients, no inset shadows. A panel is a band of the page
+   separated by a hairline, a figure is display type, a label is a tracked caption,
+   and a bar is a solid accent rectangle. Appended last so it governs the file.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.progress { --prog-line: var(--border); }
+
+/* Panels stop being objects. */
+body .shell .progress .prog-panel,
+body .shell .progress .prog-frequency,
+body .shell .progress .prog-mini-stat,
+.progress .prog-panel,
+.progress .prog-frequency,
+.progress .prog-mini-stat {
+  padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+}
+.progress .prog-energy { background:none; border-color:var(--border); }
+.progress .prog-chart-empty { background-image:none; }
+
+/* Figures and labels speak the same language as the rest of the app. */
+.progress :is(.prog-panel-heading h2,.prog-energy-heading h2) {
+  font-family:var(--font-display); font-weight:800; font-size:1.5rem;
+  letter-spacing:-.01em; text-transform:uppercase;
+}
+.progress :is(.prog-value>strong,.prog-load-value strong,.prog-trend-readout>div>strong,
+              .prog-mini-stat>strong,.prog-energy-total strong) {
+  font-family:var(--font-display); font-weight:800; letter-spacing:-.035em;
+}
+.progress :is(.prog-panel-code,.prog-mini-label,.prog-mini-stat>span,.prog-window,
+              .prog-load-caption,.prog-trend-readout>div>span,.prog-trend-dates,
+              .prog-coverage-list span,.prog-energy-basis,.prog-energy-total>span,
+              .prog-trend-delta,.prog-trend-delta small,.prog-chart-inspection,
+              .prog-energy-facts span) {
+  font-family:var(--font-display); font-weight:700; font-size:.75rem;
+  text-transform:uppercase; letter-spacing:.14em; color:var(--muted);
+}
+
+/* The chart is the point of the screen, so give it the room. */
+.progress .prog-trend-svg { min-height:240px; }
+.progress .prog-trend-line { stroke:var(--accent); stroke-width:2.5; stroke-linecap:square; stroke-linejoin:miter; }
+.progress .prog-trend-point { fill:var(--ink); stroke:var(--canvas); }
+.progress .prog-trend-grid { stroke:var(--border); }
+.progress .prog-trend-axis { fill:var(--muted); font-family:var(--font-display); font-weight:700; }
+.progress .prog-trend-halo { fill:none; stroke:none; }
+.progress .prog-trend-readout { padding:0 0 16px; border-bottom:1px solid var(--border); }
+
+/* Bars and tracks: square, solid, one colour. */
+.progress .prog-bar-column i,
+.progress .prog-bar-column i:not([data-empty="true"]) {
+  width:100%; max-width:none; border-radius:0; mask-image:none;
+  background:var(--accent); box-shadow:none;
+}
+.progress .prog-bar-column i[data-empty="true"] { background:var(--raised); }
+.progress .prog-coverage-track { height:6px; border-radius:0; background:var(--raised); }
+.progress .prog-coverage-track i,
+.progress .prog-coverage-list li:first-child .prog-coverage-track i {
+  border-radius:0; background:var(--accent);
+}
+
+/* The movement picker is a control, not a boxed field. */
+.progress .prog-movement-select select {
+  padding:10px 32px 10px 0; border:0; border-bottom:1px solid var(--border-strong);
+  border-radius:0; background:none; color:var(--ink);
+  font-family:var(--font-display); font-weight:800; font-size:1.375rem;
+  letter-spacing:-.01em; text-transform:uppercase;
+}
+.progress .prog-movement-select select option { background:var(--surface); }
+
+/* Everything else that still carries a fill or a curve. */
+.progress .prog-comparison { border-radius:0; background:none; padding:0; color:var(--accent); }
+.progress .prog-period { background:none; border:0; box-shadow:none; padding:0; }
+.progress .prog-period-indicator { border-radius:0; background:var(--ink); box-shadow:none; }
+.progress .prog-period button[aria-pressed="true"] { color:var(--canvas); }
+.progress .prog-days-ring { display:none; }
+.progress .prog-load-baseline { background:none; border-bottom:1px solid var(--border); }
+.progress :is(.prog-history li>button:hover,.prog-bars button:hover,.prog-bars button.is-active) { background:none; }
+.progress .prog-history-date { border-right:1px solid var(--border); }
+.progress .prog-history-date>strong { font-family:var(--font-display); font-weight:800; font-size:1.75rem; letter-spacing:-.02em; }
+.progress .prog-history-copy>strong { font-family:var(--font-display); font-weight:800; font-size:1.25rem; text-transform:uppercase; letter-spacing:-.01em; }

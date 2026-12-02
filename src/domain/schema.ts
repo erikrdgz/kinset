@@ -123,6 +123,7 @@ export const sessionSchema = z.object({
   /** Epoch ms the current rest ends. Persisted so a reload does not lose the timer. */
   restUntil: z.number().int().optional(),
   restSeconds: z.number().int().min(5).max(900).optional(),
+  focusEntryId: z.string().optional(),
   note: z.string().max(2000).optional(),
   entries: z.array(sessionExerciseSchema),
 });

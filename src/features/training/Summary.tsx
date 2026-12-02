@@ -1,192 +1,34 @@
-import { ArrowUpRight, Check } from "lucide-react";
-import {
-  activeDuration,
-  exerciseBest,
-  formatDuration,
-  formatBest,
-  formatLoad,
-  loadVolume,
-  type Journal,
-  type Session2,
-  type Unit,
-} from "../../domain";
+import { useState } from "react";
+import { ArrowRight, Check, ChevronRight } from "lucide-react";
+import { activeDuration, weightUnitLabel, completedSetCount, exerciseBest, formatDuration, formatBest, formatLoad, loadVolume, type Journal, type Session2 } from "../../domain";
+import { Sheet } from "../../ui/Sheet";
+import { UpNext } from "../../ui/UpNext";
 import "./session.css";
 
-/**
- * The session summary.
- *
- * One restrained moment of completion, then facts. Partial completion is shown
- * neutrally — a session where four of six movements were done is a workout, not a
- * failure — and every derived number states its rule, because a total that silently
- * mixes bodyweight holds, machine settings and dumbbell loads is not a total.
- */
-export function Summary({
-  session,
-  journal,
-  onDone,
-  onViewHistory,
-}: {
-  session: Session2;
-  journal: Journal;
-  onDone: () => void;
-  onViewHistory: () => void;
+export function Summary({ session, journal, nextName, onDone, onNext, onViewHistory, onSavePlan }: {
+  session: Session2; journal: Journal; nextName?: string; onDone: () => void; onNext: () => void;
+  onViewHistory: () => void; onSavePlan?: (name: string) => void;
 }) {
-  const unit = session.unit as Unit;
+  const [detail, setDetail] = useState<"sets" | "save" | null>(null);
+  const [name, setName] = useState(session.name);
+  const unit = session.unit;
   const elapsed = activeDuration(session);
-  const completed = session.entries.flatMap((e) => e.sets.filter((s) => s.done));
-  const planned = session.entries.flatMap((e) => e.sets);
-  const skippedExercises = session.entries.filter(
-    (e) => e.skipped || !e.sets.some((s) => s.done),
-  );
+  const done = completedSetCount(session);
   const volume = loadVolume({ ...journal, sessions: [session] }, unit);
-
-  // A record only counts if it survives comparison against the whole history.
-  const records = session.entries
-    .map((entry) => {
-      const best = exerciseBest(journal, entry.exerciseId, unit);
-      if (!best) return null;
-      const inThisSession = entry.sets.some(
-        (s) => s.done && s.completedAt === best.set.at,
-      );
-      return inThisSession ? { name: entry.exerciseName, best } : null;
-    })
-    .filter(Boolean) as Array<{
-    name: string;
-    best: NonNullable<ReturnType<typeof exerciseBest>>;
-  }>;
-
-  return (
-    <div className="summary training-summary">
-      <header className="summary-hero">
-        <div className="summary-save-state">
-        <div className="summary-mark" aria-hidden="true">
-          <Check size={17} />
-        </div>
-        <p className="eyebrow">Session saved</p>
-        </div>
-        <h1>{session.name}</h1>
-        <p className="muted">
-          {new Date(session.finishedAt ?? session.startedAt).toLocaleDateString(
-            undefined,
-            { weekday: "long", month: "long", day: "numeric" },
-          )}
-        </p>
-      </header>
-
-      <div className="summary-performance">
-      <dl className="summary-stats">
-        <div>
-          <dt>Sets logged</dt>
-          <dd className="tabular">
-            {completed.length}
-            <small>of {planned.length} planned</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Active time</dt>
-          <dd className="tabular">
-            {formatDuration(elapsed.ms)}
-            {!elapsed.exact && <small>approximate</small>}
-          </dd>
-        </div>
-        <div>
-          <dt>Load moved</dt>
-          <dd className="tabular">
-            {volume.includedSets ? formatLoad(volume.total, unit) : "—"}
-            <small>
-              {volume.includedSets
-                ? `${volume.includedSets} comparable set${volume.includedSets === 1 ? "" : "s"}`
-                : "nothing comparable to total"}
-            </small>
-          </dd>
-        </div>
-      </dl>
-      <div className="summary-completion-track" role="progressbar" aria-label="Planned sets logged" aria-valuemin={0} aria-valuemax={planned.length} aria-valuenow={completed.length}>
-        <span style={{ width: `${planned.length ? completed.length / planned.length * 100 : 0}%` }} />
-      </div>
-      </div>
-
-      {volume.excludedSets > 0 && (
-        <details className="summary-volume-note">
-          <summary>About your load total</summary>
-          <p className="fine">
-          {volume.excludedSets} set{volume.excludedSets === 1 ? " is" : "s are"} left
-          out of that total. {volume.convention}
-          </p>
-        </details>
-      )}
-
-      {records.length > 0 && (
-        <section className="summary-records">
-          <div className="training-section-heading"><h2>Best so far</h2><span className="tabular">{records.length} {records.length === 1 ? "record" : "records"}</span></div>
-          <ul className="record-list">
-            {records.map((r) => (
-              <li key={r.name}>
-                <strong>{r.name}</strong>
-                <span className="tabular">{formatBest(r.best, unit)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="fine">
-            Compared against sets of the same movement recorded the same way. It will be
-            recalculated if you edit or delete this session.
-          </p>
-        </section>
-      )}
-
-      <section className="summary-breakdown">
-        <div className="training-section-heading"><h2>The work</h2><span>{session.unit.toUpperCase()} · reps</span></div>
-        <ul className="summary-list">
-          {session.entries.map((entry, i) => {
-            const done = entry.sets.filter((s) => s.done);
-            return (
-              <li key={entry.entryId} data-logged={done.length > 0}>
-                <span className="summary-movement-index tabular" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                <div className="summary-movement-content">
-                <div className="summary-row">
-                  <strong>{entry.exerciseName}</strong>
-                  <span className="tabular muted">
-                    {entry.skipped
-                      ? "Skipped"
-                      : `${done.length}/${entry.sets.length} sets`}
-                  </span>
-                </div>
-                {done.length > 0 && (
-                  <p className="tabular summary-sets">
-                    {done
-                      .map((s) =>
-                        s.performed?.load
-                          ? `${formatLoad(s.performed.load, unit)} × ${s.performed.reps}`
-                          : `${s.performed?.reps ?? 0} ${s.performed?.reps === 1 ? "rep" : "reps"}`,
-                      )
-                      .join("  ·  ")}
-                  </p>
-                )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {skippedExercises.length > 0 && session.plannedDetailAvailable && (
-          <p className="fine">
-            {skippedExercises.length} movement
-            {skippedExercises.length === 1 ? "" : "s"} went unlogged. They stay in the
-            record so this session reads accurately later.
-          </p>
-        )}
-      </section>
-
-      <div className="summary-actions">
-        <button className="primary" onClick={onDone}>
-          Done
-          <Check size={18} aria-hidden="true" />
-        </button>
-        <button className="quiet" onClick={onViewHistory}>
-          View history <ArrowUpRight size={18} aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
+  const records = session.entries.flatMap(entry => {
+    const best = exerciseBest(journal, entry.exerciseId, unit);
+    return best && entry.sets.some(s => s.done && s.completedAt === best.set.at) ? [{ name: entry.exerciseName, best }] : [];
+  });
+  return <div className="recap-composition">
+    <header><span><Check size={18}/>Workout saved</span><time>{new Date(session.finishedAt ?? session.startedAt).toLocaleDateString(undefined, { month:"short", day:"numeric" })}</time></header>
+    <div className="recap-hero"><strong aria-label={volume.includedSets ? formatLoad(volume.total, unit) : `${done} sets`}>{volume.includedSets ? volume.total.toLocaleString(undefined, { notation:volume.total >= 10000 ? "compact" : "standard", maximumFractionDigits:1 }) : done}</strong><span>{volume.includedSets ? weightUnitLabel(unit, volume.total) : "sets"}</span><p>{volume.includedSets ? "Lifted today" : "Completed today"}</p><h1>{session.name}</h1></div>
+    <dl className="recap-stats">{volume.includedSets > 0 && <div><dd>{done}</dd><dt>Sets completed</dt></div>}<div><dd>{!elapsed.exact && "~"}{formatDuration(elapsed.ms)}</dd><dt>Training time</dt></div></dl>
+    {records.length > 0 && <div className="recap-best"><span>Best so far</span><strong>{records[0].name}</strong><span>{formatBest(records[0].best, unit)}</span></div>}
+    {nextName && <UpNext label="Up next" name={nextName} onClick={onNext}/>}
+    <button className="home-start" onClick={onDone}>Done<ArrowRight size={22}/></button>
+    <div className="recap-secondary"><button onClick={() => setDetail("sets")}>Review sets<ChevronRight size={16}/></button>{onSavePlan && !session.planId && <button onClick={() => setDetail("save")}>Save as a routine</button>}</div>
+    {detail === "sets" && <Sheet title={session.name} onClose={() => setDetail(null)}><ul className="recap-set-list">{session.entries.filter(e => e.sets.some(s => s.done)).map(entry => <li key={entry.entryId}><h3>{entry.exerciseName}</h3>{entry.sets.map((set, i) => set.done && set.performed ? <p key={set.id}><span>Set {i+1}</span><strong>{set.loadSemantics !== "none" && `${set.performed.load ?? 0} ${weightUnitLabel(unit, set.performed.load ?? 0)} × `}{set.performed.reps} reps</strong></p> : null)}</li>)}</ul>{records.length > 1 && <section className="recap-records"><h3>Best so far</h3><ul>{records.map(r => <li key={r.name}><strong>{r.name}</strong><span>{formatBest(r.best, unit)}</span></li>)}</ul></section>}<button className="sheet-action" onClick={onViewHistory}>View history<ArrowRight size={18}/></button></Sheet>}
+    {detail === "save" && onSavePlan && <Sheet title="Save as a routine" onClose={() => setDetail(null)}><form className="save-workout" onSubmit={event => { event.preventDefault(); if (name.trim()) onSavePlan(name.trim()); }}><label>Routine name<input value={name} required maxLength={50} onChange={e => setName(e.target.value)}/></label><button className="primary">Save routine</button></form></Sheet>}
+  </div>;
 }
-
 export default Summary;

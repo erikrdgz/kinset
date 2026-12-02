@@ -25,10 +25,39 @@ const entrySchema = z
     (e) => e.repsMax >= e.repsMin,
     "Maximum reps must be at least the minimum.",
   );
+/** Snapshot provenance with the plan so catalog updates cannot rewrite its origin. */
+export const planOriginSchema = z.object({
+  programId: z.string().min(1),
+  revision: z.number().int().positive(),
+  kind: z.enum(["adapted", "kinset"]),
+  author: z.string().min(1),
+  sources: z.array(z.object({ title: z.string(), author: z.string(), url: z.url().refine(url => url.startsWith("https://")) })).min(1),
+  changes: z.array(z.string()),
+  daysPerWeek: z.number().int().min(1).max(7),
+  /**
+   * The training level this plan was built for, when a generator built it for one.
+   *
+   * Stored rather than derived because it is the only way to tell that a saved plan has
+   * fallen behind its owner: the level a lifter has NOW comes from the journal, and the
+   * level their plan was WRITTEN for has to come from the plan. Absent on the two
+   * hand-authored routines and on anything the user built themselves, which is exactly
+   * what keeps the rebuild from touching a plan it did not write.
+   *
+   * The level names are repeated here rather than imported: plans.ts is imported by the
+   * journal schema, which progression.ts reads, so importing them would close a cycle.
+   * `assertLevelsMatch` in planBuilder.ts keeps the two lists honest.
+   */
+  level: z.enum(["novice", "developing", "intermediate", "advanced"]).optional(),
+  schedule: z.string(),
+  progression: z.string(),
+  effort: z.string(),
+  edited: z.boolean().optional(),
+});
 export const planSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().trim().min(1, "Name your plan.").max(60),
+    origin: planOriginSchema.optional(),
     days: z
       .array(
         z.object({

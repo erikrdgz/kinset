@@ -56,7 +56,8 @@ export async function commitRun(owner: string, run: RunActivity) {
       ? runs.map((r) => (r.id === run.id ? run : r))
       : [run, ...runs];
   await saveRuns(owner, next);
-  await saveActiveRun(owner, null);
+  // A new manual entry must not erase an older recorder checkpoint.
+  if (run.source === "gps") await saveActiveRun(owner, null);
   return next;
 }
 

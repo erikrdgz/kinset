@@ -53,6 +53,8 @@ export const profileSchema = z.object({
     "Build strength",
     "Build consistency",
     "Support getting leaner",
+    "Build muscle",
+    "Body recomposition",
   ]),
   days: z.coerce.number().int().min(1).max(7),
   equipment: z.enum(["Dumbbells", "Full gym", "Bodyweight"]),
@@ -60,6 +62,16 @@ export const profileSchema = z.object({
   unit: z.enum(["kg", "lb"]),
   weight: z.union([z.literal(""), z.coerce.number().positive().max(1500)]),
   height: z.union([z.literal(""), z.coerce.number().positive().max(300)]),
+  /**
+   * Body-fat percentage, self-reported and optional. Bounded to a range a scale or
+   * caliper can plausibly produce; "" means not answered, which is a first-class answer
+   * rather than a validation failure. Nothing prescribes from it yet — it is recorded so
+   * the plan model can use it once we decide what it should mean.
+   */
+  bodyFat: z
+    .union([z.literal(""), z.coerce.number().min(3).max(70)])
+    .optional(),
+  trainingMode: z.enum(["guided", "custom"]).optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 export type Muscle = "Chest" | "Back" | "Shoulders" | "Arms" | "Core" | "Legs";

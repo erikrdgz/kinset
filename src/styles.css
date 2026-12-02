@@ -4092,7 +4092,7 @@ input:focus-visible {
 }
 
 /* Quiet form fields: focus lives on the underline rather than a boxed halo. */
-body input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+body input:not(.lift-value, .run-log-value, .setup-value):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
 body .kinset-select {
   border: 0;
   border-bottom: 1px solid #655b54;
@@ -4100,7 +4100,7 @@ body .kinset-select {
   background: transparent;
   box-shadow: none;
 }
-body input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus,
+body input:not(.lift-value, .run-log-value, .setup-value):not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus,
 body .kinset-select:focus-visible,
 body .kinset-select[data-state="open"] {
   outline: none;
@@ -4112,7 +4112,7 @@ body .kinset-select-menu {
   box-shadow: 0 12px 28px #0006;
 }
 @media (forced-colors: active) {
-  body input:not([type="range"]):focus-visible,
+  body input:not(.lift-value, .run-log-value, .setup-value):not([type="range"]):focus-visible,
   body .kinset-select:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 3px;

@@ -8,12 +8,12 @@ import {
   User,
 } from "lucide-react";
 import { supabase } from "../backend";
+import { clearLocalData, isLocalOwner } from "../data/localProfiles";
 import { useJournal } from "../data/journal";
 import {
   applyCommand,
   CommandError,
-  completedSetCount,
-  plannedSetCount,
+  findExercise,
   type Command,
   type Journal as JournalData,
   type Profile,
@@ -25,19 +25,22 @@ import { Today } from "../features/today/Today";
 import { Preview } from "../features/training/Preview";
 import { SessionWorkspace } from "../features/training/Session";
 import { Summary } from "../features/training/Summary";
+import { WorkoutComplete } from "../features/training/WorkoutComplete";
+import { Celebration } from "../features/training/Celebration";
 import { Library } from "../features/library/Library";
 import { Progress } from "../features/progress/Progress";
 import { buildSession, nextWorkout, advancePlan } from "../features/training/workout";
+import { advanceBlock } from "../features/training/planBuilder";
+import { newAchievements, type Achievement } from "../domain/progression";
 import Plans from "../PlanManager";
 import { Run } from "../features/running/Run";
 import { Sheet } from "../ui/Sheet";
 import { ProfileSheet } from "../features/profile/ProfileSheet";
-import { BrandArt } from "../ui/BrandArt";
-import { useSceneMotion } from "../ui/Motion";
+
 
 const tabs: Array<{ id: TabName; label: string; icon: typeof House; route: Route }> = [
   { id: "today", label: "Today", icon: House, route: { name: "today" } },
-  { id: "train", label: "Train", icon: Dumbbell, route: { name: "train" } },
+  { id: "train", label: "Plan", icon: Dumbbell, route: { name: "train" } },
   { id: "library", label: "Library", icon: Layers, route: { name: "library" } },
   { id: "progress", label: "Progress", icon: LineChart, route: { name: "progress" } },
 ];
@@ -52,10 +55,12 @@ const tabs: Array<{ id: TabName; label: string; icon: typeof House; route: Route
  */
 export function Journal({
   owner,
+  entryName,
   email,
   onExit,
 }: {
   owner: string;
+  entryName?: string;
   email?: string;
   onExit: () => Promise<void>;
 }) {
@@ -66,39 +71,46 @@ export function Journal({
   const [notice, setNotice] = useState("");
   const [menu, setMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const scene = useRef<HTMLDivElement>(null);
-  useSceneMotion(scene, `${route.name}:${journal.ready && !!data.profile}:${editingProfile}`);
+  // What the finished session earned, held until the summary has it on screen. The
+  // achievements are diffed at finish time rather than recomputed on render: afterwards
+  // the journal can prove them, so they would no longer look new.
+  const [celebration, setCelebration] = useState<
+    { sessionId: string; earned: Achievement[]; nextProgram?: string } | null
+  >(null);
+
 
   // Each screen starts at the top; the session workspace manages its own scrolling.
   useEffect(() => {
-    if (route.name !== "session") window.scrollTo({ top: 0, behavior: "instant" });
-  }, [route.name]);
-
-  /** Seed the demo lineup once, so its generated workout is stable between renders. */
-  useEffect(() => {
-    if (
-      owner === "demo" &&
-      journal.ready &&
-      data.profile &&
-      data.demoSeed === undefined
-    )
-      void update({ ...data, demoSeed: Math.floor(Math.random() * 2 ** 31) });
-  }, [owner, journal.ready, data, update]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [route.name, !!data.profile, journal.ready]);
 
   const exit = useCallback(async () => {
     await journal.flush();
     await onExit();
   }, [journal, onExit]);
 
-  /** Run a session command and persist the result. */
+  /**
+   * Run a session command and persist the result.
+   *
+   * Commands compose within a tick. `data` from the render closure is a snapshot of
+   * the last render, so two commands sent from one event handler both started from it
+   * and the second silently threw the first away — logging a set and starting the rest
+   * in the same gesture lost the set. The ref carries each result forward, and is
+   * written during render too so it never trails the journal.
+   */
+  const latest = useRef(data);
+  latest.current = data;
   const run = useCallback(
     (command: Command) => {
-      if (!data.active) return;
-      const next = applyCommand(data.active, command);
-      if (next === data.active) return;
-      void update({ ...data, active: next });
+      const current = latest.current;
+      if (!current.active) return;
+      const next = applyCommand(current.active, command);
+      if (next === current.active) return;
+      const merged = { ...current, active: next };
+      latest.current = merged;
+      void update(merged);
     },
-    [data, update],
+    [update],
   );
 
   if (!journal.ready)
@@ -140,7 +152,7 @@ export function Journal({
           Export the saved copy
         </button>
         <button className="quiet" onClick={() => void exit()}>
-          Sign out
+          Back
         </button>
       </div>
     );
@@ -149,14 +161,13 @@ export function Journal({
     return (
       <Onboarding
         initial={data.profile || undefined}
-        onSave={(p) => {
+        entryName={entryName}
+        onSave={(p, plan) => {
           void update({
             ...data,
             profile: p,
-            demoSeed:
-              owner === "demo" && !data.profile
-                ? Math.floor(Math.random() * 2 ** 31)
-                : data.demoSeed,
+            ...(plan ? { plans: [...(data.plans ?? []), plan], activePlanId: plan.id } : {}),
+
           });
           setEditingProfile(false);
         }}
@@ -169,14 +180,16 @@ export function Journal({
 
   const profile: Profile = data.profile;
 
-  const startWorkout = () => {
+  const startWorkout = (index?: number) => {
     if (data.active) {
-      go({ name: "session" });
+      if (index !== undefined && data.active.entries[index]) run({ type: "focusExercise", entryId: data.active.entries[index].entryId });
+      go({ name: "session", entryId: index === undefined ? undefined : data.active.entries[index]?.entryId });
       return;
     }
     const session = buildSession(profile, nextWorkout(data, profile));
+    if (index !== undefined) session.focusEntryId = session.entries[index]?.entryId;
     void update({ ...data, active: session });
-    go({ name: "session" });
+    go({ name: "session", entryId: index === undefined ? undefined : session.entries[index]?.entryId });
   };
 
   const finishSession = () => {
@@ -185,18 +198,41 @@ export function Journal({
       const finished = applyCommand(data.active, { type: "finish" });
       const id = finished.id;
       // One record, one plan advance, however many times this is retried.
-      void update({
+      const recorded = {
         ...data,
         active: null,
         sessions: [finished, ...data.sessions],
         planProgress: advancePlan(data, finished),
-      });
+      };
+      // The rotation advances against the plan just trained, so this runs after it: the
+      // session that finishes a block is the moment the next one becomes the active plan.
+      const advanced = advanceBlock(recorded);
+      // Finishing a program hands over the next one, so the celebration can end on it.
+      const handedOver = advanced.activePlanId !== recorded.activePlanId
+        ? advanced.plans?.find(plan => plan.id === advanced.activePlanId)?.name
+        : undefined;
+      setCelebration({ sessionId: id, earned: newAchievements(data, advanced), nextProgram: handedOver });
+      void update(advanced);
       go({ name: "summary", sessionId: id });
     } catch (e) {
       setNotice(
         e instanceof CommandError ? e.message : "That session could not be saved.",
       );
     }
+  };
+
+  /**
+   * The wordmark wipes the device in development, the way it already does on the name
+   * entry screen — running setup, onboarding and a first week over again is most of
+   * what there is to test, and there is no other way back to an empty device once a
+   * profile is open. In a build it is what it looks like: the way home.
+   */
+  const wipeable = import.meta.env.DEV;
+  const wipeOrHome = async () => {
+    if (!wipeable) { go({ name: "today" }); return; }
+    if (!window.confirm("Delete all Kinset data on this device?")) return;
+    try { await clearLocalData(); window.location.reload(); }
+    catch { setNotice("That data could not be cleared."); }
   };
 
   const discardSession = () => {
@@ -206,14 +242,9 @@ export function Journal({
 
   const activeTab = tabFor(route);
   const inSession = route.name === "session";
-  const resumeControl = data.active && !inSession ? (
-    <button className="resume-bar" onClick={() => go({ name: "session" })}>
-      <svg className="resume-progress" viewBox="0 0 40 40" aria-hidden="true"><circle className="resume-progress-track" cx="20" cy="20" r="16"/><circle className="resume-progress-fill" cx="20" cy="20" r="16" pathLength="100" strokeDasharray={`${Math.min(100, completedSetCount(data.active) / Math.max(1, plannedSetCount(data.active)) * 100)} 100`}/></svg>
-      <span className="resume-copy">
-        <strong>{data.active.name}</strong>
-        <small>{completedSetCount(data.active)} of {plannedSetCount(data.active)} sets logged</small>
-      </span>
-      <span className="resume-cta">Resume <ArrowUpRight size={19} aria-hidden="true"/></span>
+  const resumeControl = data.active && !inSession && route.name !== "today" ? (
+    <button className="workout-resume" onClick={() => go({ name: "session" })} aria-label={`Resume ${data.active.name}`}>
+      <strong>{data.active.name}</strong><span>Resume<ArrowUpRight size={18} aria-hidden="true"/></span>
     </button>
   ) : null;
 
@@ -222,24 +253,24 @@ export function Journal({
       className="shell"
       data-route={route.name}
       data-session={inSession || undefined}
-      data-resume={(data.active && !inSession) || undefined}
+      data-resume={Boolean(resumeControl) || undefined}
     >
       {!inSession && (
         <header className="topbar">
-          <button className="topbar-brand" onClick={() => go({ name: "today" })} aria-label="Kinset home"><Brand /></button>
-          <span className="topbar-label">TRAINING JOURNAL <i /> {activeTab === "library" ? "MOVEMENT LIBRARY" : activeTab?.toUpperCase()}</span>
+          <button className="topbar-brand" onClick={wipeOrHome} aria-label={wipeable ? "Clear all Kinset data on this device" : "Kinset home"}><Brand /></button>
+
           <div className="topbar-right">
-            {owner !== "demo" && (
+            {journal.state === "storageFailed" || (!isLocalOwner(owner) && journal.state !== "synced") ? (
               <span className="sync-status" data-state={journal.state}>
                 {journal.status}
               </span>
-            )}
+            ) : null}
             <button
               className="avatar"
               aria-label="Profile and settings"
               onClick={() => setMenu(true)}
             >
-              {profile.name[0].toUpperCase()}
+              {profile.name === "You" ? <User size={20} aria-hidden="true"/> : profile.name[0].toUpperCase()}
             </button>
           </div>
         </header>
@@ -273,8 +304,8 @@ export function Journal({
           </div>
         )}
 
-        <div className="route-stage" key={route.name} ref={scene}>
-        {route.name === "today" && (
+        <div className="route-stage" key={route.name}>
+        {(route.name === "today" || route.name === "settings") && (
           <Today
             journal={data}
             profile={profile}
@@ -298,16 +329,7 @@ export function Journal({
 
         {route.name === "train" && (
           <div className="train-page">
-            <header className="editorial-heading"><div><h1>Train<span className="orange-dot">.</span></h1></div><span className="heading-date">{data.planDraft ? "Plan editor" : `${(data.plans?.length ?? 0) + 1} available routines`}</span></header>
-            {!data.planDraft && <div className="train-features">
-              <button className="train-feature strength-feature" onClick={() => go({ name: data.active ? "session" : "preview" })}>
-                <img src={`${import.meta.env.BASE_URL}images/editorial/lifting.jpg`} alt="" />
-                <span className="feature-copy"><small>{data.active ? "WORKOUT IN PROGRESS" : "NEXT STRENGTH SESSION"}</small><strong>{data.active?.name ?? nextWorkout(data, profile).name}</strong><span>{data.active ? "Resume workout" : "View workout"} <ArrowUpRight size={20}/></span></span>
-              </button>
-              <button className="train-feature run-feature" onClick={() => go({ name: "run" })}>
-                <BrandArt seed="running-terrain" density={0.8}/><span className="feature-copy"><small>OUTDOOR ACTIVITIES</small><strong>Run.<br/>Walk. Explore.</strong><span>Record an activity <ArrowUpRight size={20}/></span></span>
-              </button>
-            </div>}
+            {!data.planDraft && <header className="editorial-heading"><h1>Your plan</h1><button className="quiet" onClick={() => go({ name: "run" })}>Record a run</button></header>}
           <Plans
             data={data}
             update={(next) => void update(next)}
@@ -339,6 +361,11 @@ export function Journal({
           (data.active ? (
             <SessionWorkspace
               session={data.active}
+              selectedEntryId={route.entryId}
+              onSelectEntry={(entryId) => {
+                if (data.active?.entries.some(e => e.entryId === entryId)) run({ type: "focusExercise", entryId });
+                replace({ name: "session", entryId });
+              }}
               journal={data}
               profile={profile}
               run={run}
@@ -351,7 +378,7 @@ export function Journal({
               <p>
                 <strong>No workout in progress.</strong>
               </p>
-              <button className="primary" onClick={startWorkout}>
+              <button className="primary" onClick={() => startWorkout()}>
                 Start today's workout
               </button>
             </div>
@@ -372,12 +399,30 @@ export function Journal({
                 </div>
               );
             return (
-              <Summary
+              <><Summary
                 session={session}
                 journal={data}
+                onSavePlan={data.plans?.some(p => p.id === `saved-${session.id}`) ? undefined : (name) => {
+                  const plan = { id: `saved-${session.id}`, name, days: [{ id: crypto.randomUUID(), name, entries: session.entries.filter(e => !e.skipped && e.sets.some(s => s.done)).map(e => {
+                    const reps = findExercise(e.exerciseId)?.defaultReps ?? { min: 8, max: 12 };
+                    return { exerciseId: e.exerciseId, sets: Math.min(10, e.sets.filter(s => s.done).length), repsMin: reps.min, repsMax: reps.max };
+                  }).filter((e, i, all) => all.findIndex(x => x.exerciseId === e.exerciseId) === i) }] };
+                  void update({ ...data, plans: [...(data.plans ?? []), plan], activePlanId: plan.id });
+                  go({ name: "train" });
+                }}
+                nextName={profile && !data.active ? nextWorkout(data, profile).name : undefined}
                 onDone={() => go({ name: "today" })}
+                onNext={() => startWorkout()}
                 onViewHistory={() => go({ name: "progress" })}
-              />
+              />{celebration?.sessionId === session.id && ["savedLocal", "syncPending", "synced"].includes(journal.state) && (
+                celebration.earned.length
+                  ? <Celebration
+                      achievements={celebration.earned}
+                      nextProgram={celebration.nextProgram}
+                      onDone={() => { setCelebration(null); go({ name:"today" }); }}
+                    />
+                  : <WorkoutComplete onDone={() => { setCelebration(null); go({ name:"today" }); }}/>
+              )}</>
             );
           })()}
 
@@ -436,8 +481,9 @@ export function Journal({
         </nav>
       )}
 
-      {menu && (
+      {(menu || route.name === "settings") && (
         <ProfileSheet
+          initialView={route.name === "settings" ? "settings" : "home"}
           profile={profile}
           email={email}
           owner={owner}
@@ -445,10 +491,15 @@ export function Journal({
           state={journal.state}
           status={journal.status}
           deleting={deleting}
-          onClose={() => setMenu(false)}
+          onClose={() => {
+            setMenu(false);
+            // Arriving by address means there is nothing behind the drawer to
+            // return to, so closing it lands on the page it opened over.
+            if (route.name === "settings") go({ name: "today" });
+          }}
           onProfileChange={(next) => void update({ ...data, profile: next })}
           onDeleteAccount={async () => {
-            if (!supabase) return;
+            if (isLocalOwner(owner) || !supabase) return;
             setDeleting(true);
             const { error } = await supabase.functions.invoke("delete-account", {
               method: "POST",

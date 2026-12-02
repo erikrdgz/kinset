@@ -16,8 +16,11 @@ import type { Session2, SessionExercise, SetRecord } from "./schema";
 export const DEFAULT_REST_SECONDS = 90;
 
 export type Command =
+  | { type: "focusExercise"; entryId: string }
+  | { type: "addExercise"; exerciseId: string; entryId: string; setIds: string[] }
   | { type: "editSet"; entryId: string; setId: string; reps?: number; load?: number }
-  | { type: "completeSet"; entryId: string; setId: string; at?: number }
+  | { type: "reviseSet"; entryId: string; setId: string; reps: number; load: number }
+  | { type: "completeSet"; entryId: string; setId: string; reps?: number; load?: number; at?: number }
   | { type: "uncompleteSet"; entryId: string; setId: string }
   | { type: "addSet"; entryId: string; setId: string }
   | { type: "removeSet"; entryId: string; setId: string }
@@ -115,6 +118,26 @@ export function applyCommand(session: Session2, command: Command): Session2 {
   }
 
   switch (command.type) {
+    case "focusExercise":
+      if (!session.entries.some(e => e.entryId === command.entryId)) throw new CommandError("That exercise is no longer in this workout.");
+      return { ...session, focusEntryId: command.entryId };
+    case "addExercise": {
+      const exercise = findExercise(command.exerciseId);
+      if (!exercise || exercise.role !== "strength" || exercise.measurement.kind !== "reps")
+        throw new CommandError("Choose a strength exercise from the library.");
+      if (session.entries.some(e => e.entryId === command.entryId)) return session;
+      if (session.entries.length >= 20 || command.setIds.length < 1 || command.setIds.length > 10)
+        throw new CommandError("A workout supports up to 20 exercises and 10 sets per exercise.");
+      if (new Set(command.setIds).size !== command.setIds.length || command.setIds.some(id => session.entries.some(e => e.sets.some(s => s.id === id))))
+        throw new CommandError("Each set needs a unique identifier.");
+      const fresh: SessionExercise = {
+        entryId: command.entryId, exerciseId: exercise.id, exerciseName: exercise.name,
+        order: session.entries.length, skipped: false,
+        targetReps: `${exercise.defaultReps.min}–${exercise.defaultReps.max}${exercise.measurement.perSide ? " / side" : ""}`,
+        sets: command.setIds.map(id => ({ id, setType: "working", side: "both", loadSemantics: exercise.measurement.load, planned: { reps: exercise.defaultReps.min }, done: false })),
+      };
+      return { ...session, entries: [...session.entries, fresh], focusEntryId: fresh.entryId };
+    }
     case "editSet":
       return mapSet(session, command.entryId, command.setId, (set) => {
         if (set.done)
@@ -127,13 +150,20 @@ export function applyCommand(session: Session2, command: Command): Session2 {
         return { ...set, input };
       });
 
+    case "reviseSet":
+      return mapSet(session, command.entryId, command.setId, set => {
+        if (!set.done || !set.performed) throw new CommandError("Complete this set before reviewing it.");
+        if (!validPerformed(command)) throw new CommandError("Enter valid reps and a weight from 0–2000.");
+        return { ...set, performed: { reps: command.reps, load: command.load } };
+      });
+
     case "completeSet": {
       const at = command.at ?? Date.now();
       const entry = session.entries.find((e) => e.entryId === command.entryId);
       const set = entry?.sets.find((s) => s.id === command.setId);
       if (!entry || !set) throw new CommandError("That set is no longer here.");
       if (set.done) return session;
-      const value = { reps: set.input?.reps, load: set.input?.load ?? 0 };
+      const value = { reps: command.reps ?? set.input?.reps, load: command.load ?? set.input?.load ?? 0 };
       if (!validPerformed(value))
         throw new CommandError(
           "Enter a positive whole-number rep count and a weight from 0–2000. Use 0 for bodyweight.",
@@ -145,9 +175,8 @@ export function applyCommand(session: Session2, command: Command): Session2 {
         input: undefined,
         completedAt: new Date(at).toISOString(),
       }));
-      // Completing a set starts the rest; persistence of the deadline is what makes it
-      // survive a reload.
-      return applyCommand(next, { type: "startRest", at });
+      // Rest is an explicit choice. A completed set clears any previous countdown.
+      return { ...next, restUntil: undefined };
     }
 
     case "uncompleteSet":
@@ -216,7 +245,7 @@ export function applyCommand(session: Session2, command: Command): Session2 {
         exerciseId: replacement.id,
         exerciseName: replacement.name,
         order: original.order,
-        targetReps: `${replacement.defaultReps.min}–${replacement.defaultReps.max}`,
+        targetReps: `${replacement.defaultReps.min}–${replacement.defaultReps.max}${replacement.measurement.perSide ? " / side" : ""}`,
         substitutedFrom: {
           exerciseId: original.exerciseId,
           exerciseName: original.exerciseName,
@@ -229,6 +258,7 @@ export function applyCommand(session: Session2, command: Command): Session2 {
             setType: "working" as const,
             side: "both" as const,
             loadSemantics: replacement.measurement.load,
+            planned: { reps: replacement.defaultReps.min },
             done: false,
           })),
       };
@@ -244,6 +274,7 @@ export function applyCommand(session: Session2, command: Command): Session2 {
       }
       return {
         ...session,
+        focusEntryId: fresh.entryId,
         entries: entries.map((e, i) => ({ ...e, order: i })),
       };
     }

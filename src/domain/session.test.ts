@@ -56,14 +56,36 @@ const log = (s: Session2, entryId: string, setId: string, reps: number, load: nu
   ]);
 
 describe("session commands", () => {
-  it("records a completed set and starts rest from a stored deadline", () => {
+  it("corrects a completed set during review without moving it in history or restarting rest", () => {
+    const completed = log(session(), "e-1", "a", 8, 20);
+    const resting = applyCommand(completed, { type:"startRest", seconds:90, at:T0 });
+    const revised = applyCommand(resting, { type:"reviseSet", entryId:"e-1", setId:"a", reps:10, load:22.5 });
+    expect(revised.entries[0].sets[0]).toMatchObject({ done:true, performed:{ reps:10, load:22.5 }, completedAt:completed.entries[0].sets[0].completedAt });
+    expect(revised.restUntil).toBe(resting.restUntil);
+    expect(completedSetCount(revised)).toBe(1);
+    expect(completed.entries[0].sets[0].performed?.load).toBe(20);
+  });
+
+  it("does not turn an unfinished or invalid review entry into a completed set", () => {
+    expect(() => applyCommand(session(), { type:"reviseSet", entryId:"e-1", setId:"a", reps:8, load:20 })).toThrow(CommandError);
+    const completed = log(session(), "e-1", "a", 8, 20);
+    expect(() => applyCommand(completed, { type:"reviseSet", entryId:"e-1", setId:"a", reps:0, load:20 })).toThrow(CommandError);
+    expect(() => applyCommand(completed, { type:"reviseSet", entryId:"e-1", setId:"a", reps:8, load:Infinity })).toThrow(CommandError);
+  });
+
+  it("records a completed set without starting a rest timer", () => {
     const next = log(session(), "e-1", "a", 8, 20);
     const set = next.entries[0].sets[0];
     expect(set.done).toBe(true);
     expect(set.performed).toEqual({ reps: 8, load: 20 });
     expect(set.input).toBeUndefined();
     expect(set.completedAt).toBe(new Date(T0).toISOString());
-    // The deadline is absolute, so a reload recomputes the same remaining time.
+    expect(next.restUntil).toBeUndefined();
+    expect(restRemaining(next, T0 + 30_000)).toBe(0);
+  });
+
+  it("starts optional rest with a deadline that survives reloads", () => {
+    const next = applyCommand(log(session(), "e-1", "a", 8, 20), { type: "startRest", at: T0 });
     expect(next.restUntil).toBe(T0 + DEFAULT_REST_SECONDS * 1000);
     expect(restRemaining(next, T0 + 30_000)).toBe(60);
     expect(restRemaining(next, T0 + 999_000)).toBe(0);
@@ -116,7 +138,7 @@ describe("session commands", () => {
   });
 
   it("adjusts and skips rest without touching the log", () => {
-    const resting = log(session(), "e-1", "a", 8, 20);
+    const resting = applyCommand(log(session(), "e-1", "a", 8, 20), { type: "startRest", at: T0 });
     const longer = applyCommand(resting, {
       type: "adjustRest",
       deltaSeconds: 15,
@@ -136,7 +158,7 @@ describe("session commands", () => {
   });
 
   it("excludes explicit pauses from active duration and freezes rest", () => {
-    const resting = log(session(), "e-1", "a", 8, 20);
+    const resting = applyCommand(log(session(), "e-1", "a", 8, 20), { type: "startRest", at: T0 });
     const paused = applyCommand(resting, { type: "pause", at: T0 + 60_000 });
     expect(paused.restUntil).toBeUndefined();
     expect(paused.intervals[0].endedAt).toBe(

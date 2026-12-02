@@ -5,6 +5,19 @@ const breathing = "Breathe out through the lifting effort and in as you lower wi
 /** Equipment and movement gaps left after the first catalog expansion. */
 export const balancedExpansion: AuthoredExercise[] = [
   {
+    id: "dbsplit", name: "Dumbbell split squat",
+    aliases: ["Weighted split squat"], browseGroup: "Legs", browseEquipment: "Dumbbells",
+    patterns: ["lunge"], primaryMuscles: ["quadriceps", "glutes"], supportingMuscles: ["hamstrings", "adductors", "calves", "abs"],
+    requires: ["dumbbellPair"], difficulty: "intermediate",
+    measurement: { kind: "reps", load: "perDumbbell", perSide: true }, defaultReps: { min: 8, max: 12 },
+    cue: "Lower between your feet, then push through the front foot.",
+    guide: {
+      setup: "Hold a dumbbell in each hand at your sides. Take a staggered stance with your rear heel lifted and your feet about hip-width apart sideways.",
+      steps: ["Bend both knees to lower through a controlled range.", "Keep the front foot planted and the dumbbells beside your hips.", "Push through the front foot to stand without moving your feet.", "Finish your reps, then change legs. Record reps per leg and the weight of one dumbbell."],
+      breathing, avoid: "Avoid a tightrope stance, bouncing off the back knee, or using a load that disrupts your balance.",
+    },
+  },
+  {
     id: "machineshoulderpress", name: "Machine shoulder press",
     aliases: ["Seated machine overhead press"], browseGroup: "Shoulders", browseEquipment: "Full gym",
     patterns: ["verticalPush"], primaryMuscles: ["frontDelts", "sideDelts"], supportingMuscles: ["triceps", "upperTraps", "serratus"],

@@ -18,9 +18,13 @@ export function convertLoad(value: number, from: Unit, to: Unit) {
   return from === "kg" ? value * LB_PER_KG : value / LB_PER_KG;
 }
 
+export function weightUnitLabel(unit: Unit, value?: number) {
+  return unit === "lb" && value !== 1 ? "lbs" : unit;
+}
+
 export function formatLoad(value: number, unit: Unit) {
   const rounded = Math.round(value * 10) / 10;
-  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)} ${unit}`;
+  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)} ${weightUnitLabel(unit, rounded)}`;
 }
 
 /**

@@ -1,0 +1,131 @@
+/* The workout is a viewport-sized tool. Its hierarchy is load → reps → completion. */
+body:has(.lift-screen) { overscroll-behavior:none; }
+body .shell[data-session] { padding:0; min-height:100dvh; }
+body .shell[data-session] .workspace { padding:0; max-width:none; min-height:0; }
+body .shell[data-session] .route-stage { min-height:0; }
+body .lift-screen { width:100%; max-width:540px; min-height:100svh; height:100dvh; margin:auto; display:flex; flex-direction:column; gap:16px; padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+.lift-top { display:flex; align-items:center; justify-content:space-between; min-height:44px; flex-shrink:0; gap:12px; }
+.lift-top>span { font-size:1rem; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body .lift-icon { width:44px; height:44px; min-height:44px; display:grid; place-items:center; padding:0; border:0; background:none; color:var(--ink); border-radius:50%; flex-shrink:0; }
+.lift-progress { display:flex; gap:5px; height:3px; flex-shrink:0; }
+.lift-progress>span { flex:1; background:var(--raised); overflow:hidden; border-radius:2px; }
+.lift-progress>span[data-current] { background:var(--border-strong); }
+.lift-progress i { display:block; height:100%; width:100%; transform-origin:left; background:var(--accent); transition:transform var(--m-set) var(--ease-out); }
+.lift-exercise-head { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-shrink:0; min-height:76px; }
+body .lift-screen h1 { font-family:var(--font-ui); font-size:clamp(1.25rem,5.5vw,1.75rem); line-height:1.15; font-weight:750; text-transform:none; letter-spacing:-.035em; margin:0; max-width:19ch; text-wrap:balance; }
+body .lift-exercise-index { display:none; }
+body .lift-how { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:52px; min-height:52px; padding:4px; border:0; background:none; color:var(--muted); border-radius:var(--r-control); flex-shrink:0; }
+.lift-how span { font-size:.75rem; }
+.lift-stage { flex:1; min-height:0; display:grid; position:relative; }
+.lift-stage-inner { width:100%; height:100%; min-height:0; }
+.lift-form { height:100%; display:flex; flex-direction:column; gap:14px; }
+.lift-number-card { background:var(--surface); border-radius:var(--r-card); padding:24px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; }
+.lift-card-top { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:.9375rem; }
+.lift-card-top>span { font-weight:700; }
+.lift-card-top>span>span { color:var(--muted); font-weight:400; }
+body .lift-target { font-size:.875rem; color:var(--muted); padding:0; min-height:28px; background:none; border:0; }
+.lift-weight { display:block; margin:auto 0; cursor:text; padding:12px 0; }
+.lift-weight-value { display:flex; align-items:baseline; width:100%; gap:4px; }
+body .lift-weight-value input { width:100%; min-width:0; max-width:4ch; min-height:0; height:1em; padding:0; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:var(--ink); -webkit-text-fill-color:var(--ink); font-family:var(--font-ui); font-weight:800; font-size:clamp(5rem,27vw,8rem); line-height:1; letter-spacing:-.075em; font-variant-numeric:tabular-nums; caret-color:var(--accent); }
+body .lift-weight-value input::placeholder { color:var(--border-strong); -webkit-text-fill-color:var(--border-strong); opacity:1; }
+.lift-weight-value>span { font-size:1.5rem; color:var(--muted); font-weight:500; }
+.lift-load-label { display:block; font-size:.8125rem; color:var(--muted); margin-top:4px; }
+.lift-reps { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.lift-reps>label { font-size:1rem; color:var(--muted); }
+.lift-reps>div { display:flex; align-items:center; gap:8px; }
+body .lift-reps button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:var(--raised); color:var(--ink); }
+body .lift-reps input { width:2.6ch; min-width:0; height:1.2em; min-height:0; padding:0; margin:0; background:none; border:0; color:var(--accent); -webkit-text-fill-color:var(--accent); box-shadow:none; font-family:var(--font-ui); font-weight:750; font-size:3rem; line-height:1; letter-spacing:-.05em; text-align:center; caret-color:var(--ink); }
+body .lift-weight-value input:focus-visible,body .lift-reps input:focus-visible { outline:0; box-shadow:0 2px 0 var(--accent); }
+body .lift-primary { width:100%; min-height:64px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border:0; border-radius:var(--r-control); background:var(--accent); color:var(--accent-ink); font-size:1.125rem; font-weight:750; letter-spacing:-.025em; box-shadow:none; transition:transform var(--m-press) var(--ease-out),background var(--m-press); }
+body .lift-primary small { display:block; color:inherit; font-size:.75rem; font-weight:500; margin-bottom:4px; text-align:left; }
+body .lift-primary>span { text-align:left; }
+.lift-below { display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
+.lift-last { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; }
+.lift-last>span { display:flex; align-items:center; gap:6px; font-size:.8125rem; color:var(--muted); }
+body .lift-last button { background:none; border:0; padding:6px 2px; min-height:32px; font-size:.8125rem; color:var(--muted); display:flex; align-items:center; gap:6px; }
+.lift-rest { display:flex; align-items:center; position:relative; background:var(--surface); padding:4px 12px; border-radius:var(--r-control); overflow:hidden; min-height:58px; }
+body .lift-rest-start { display:flex; align-items:center; gap:10px; flex:1; min-width:0; padding:0; min-height:48px; background:none; border:0; color:var(--muted); font-size:.875rem; }
+.lift-rest-start strong { color:var(--ink); font-weight:650; font-size:1.25rem; }
+.lift-rest-start .rest-play { color:var(--ink); margin-left:auto; }
+body .lift-rest-options { min-height:44px; margin-left:12px; background:none; border:0; padding:4px; color:var(--muted); font-size:.8125rem; }
+.lift-rest-track { position:absolute; height:3px; inset:auto 0 0; }
+.lift-rest-track i { display:block; height:100%; transform-origin:left; background:var(--accent); transition:transform 1s linear; }
+.lift-rest[data-running] strong { color:var(--accent); }
+.lift-error { color:var(--danger); font-size:.875rem; margin:0; }
+.lift-completed { display:flex; flex-direction:column; justify-content:center; background:var(--surface); border-radius:var(--r-card); padding:28px; }
+.lift-complete-figure { display:flex; align-items:baseline; gap:16px; color:var(--accent); }
+.lift-complete-figure strong { font-size:clamp(6rem,30vw,9rem); line-height:1; font-weight:800; letter-spacing:-.07em; }
+body .lift-completed h2 { font:700 1.5rem/1.2 var(--font-ui); letter-spacing:-.03em; margin:10px 0; }
+.lift-completed p { font-size:.875rem; color:var(--muted); margin:0 0 24px; }
+.lift-completed .lift-primary,.lift-completed .slide-finish { margin-top:auto; }
+.lift-empty { display:flex; flex:1; flex-direction:column; justify-content:center; gap:32px; }
+.lift-number-card[data-bodyweight] .lift-reps { flex:1; flex-direction:column; justify-content:center; gap:16px; }
+body .lift-number-card[data-bodyweight] .lift-reps input { font-size:clamp(5rem,26vw,8rem); }
+body .lift-number-card[data-bodyweight] .lift-reps>div { width:100%; justify-content:space-between; }
+.workout-sheet-time { font-size:2.5rem; font-weight:700; letter-spacing:-.05em; margin-bottom:20px; }
+.workout-sheet-time span { font-size:.875rem; color:var(--muted); font-weight:400; letter-spacing:0; margin-left:8px; }
+.workout-list,.logged-set-list { list-style:none; padding:0; margin:0 0 20px; }
+.workout-list button { width:100%; display:flex; align-items:center; gap:16px; min-height:76px; background:none; border:0; padding:12px 0; color:var(--ink); text-align:left; }
+.workout-list button>span { color:var(--muted); font-size:.875rem; width:20px; }
+.workout-list strong { flex:1; font-size:1rem; font-weight:600; }
+.workout-list small { display:block; color:var(--muted); font-size:.8125rem; font-weight:400; margin-top:6px; }
+.workout-list [aria-current=true]>span,.workout-list [aria-current=true]>svg { color:var(--accent); }
+body .sheet-action { width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:56px; padding:14px 0; background:none; border:0; border-top:1px solid var(--border); color:var(--ink); font-size:1rem; text-align:left; }
+.logged-set-list li { display:flex; align-items:center; gap:16px; padding:12px 0; }
+.logged-set-list li>span { color:var(--muted); font-size:.875rem; }
+.logged-set-list strong { flex:1; font-size:1.25rem; }
+.logged-set-list button { min-height:44px; background:none; border:0; color:var(--muted); }
+.rest-choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.rest-choices button { min-height:108px; background:var(--raised); border:1px solid transparent; border-radius:var(--r-control); color:var(--ink); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:8px; padding:20px; }
+.rest-choices strong { font-size:2rem; font-weight:750; }
+.rest-choices span { font-size:.8125rem; color:var(--muted); }
+.rest-choices [aria-pressed=true] { border-color:var(--accent); }
+/* The drawer owns scrolling. Its fixed header and grab handle never move with the guide. */
+.kinset-drawer-overlay { position:fixed; inset:0; background:#0009; z-index:100; }
+.kinset-drawer { position:fixed; inset:auto 0 0; z-index:101; width:100%; max-width:640px; max-height:88dvh; margin:0 auto; display:flex; flex-direction:column; padding:16px 0 0; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-bottom:0; border-radius:var(--r-sheet) var(--r-sheet) 0 0; outline:none; box-shadow:0 -16px 80px #0006; }
+.kinset-drawer[data-tall] { height:88dvh; }
+.kinset-drawer [data-vaul-handle] { background:var(--border-strong); margin:0 auto 14px; flex-shrink:0; }
+.kinset-drawer .sheet-head { margin:0; padding:0 24px 16px; flex-shrink:0; align-items:center; }
+.kinset-drawer .sheet-head h2 { font-family:var(--font-ui); font-size:1.375rem; line-height:1.2; font-weight:700; letter-spacing:-.035em; text-transform:none; margin:0; }
+.kinset-drawer .sheet-close { background:var(--raised); border:0; width:44px; height:44px; flex-shrink:0; border-radius:50%; }
+.kinset-drawer .sheet-body { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 24px calc(28px + env(safe-area-inset-bottom)); scroll-padding:16px; }
+.kinset-drawer .sheet-body :is(.howto-panel,.howto-steps,.settings-view) { overflow:visible; max-height:none; }
+.kinset-drawer[data-vaul-drawer] { transition-duration:320ms!important; transition-timing-function:var(--ease-drawer)!important; }
+.kinset-drawer-overlay[data-vaul-overlay] { transition-duration:320ms!important; }
+body .slide-finish-track { height:64px; background:var(--raised); box-shadow:none; border:0; border-radius:var(--r-control); }
+body .slide-finish-thumb { width:52px; height:52px; background:var(--accent); border:0; box-shadow:none; border-radius:8px; }
+body .slide-finish-label { font-size:.9375rem; color:var(--ink); }
+body .slide-finish-fill { background:var(--accent-wash); }
+@media(min-width:1000px) {
+  body .lift-screen { max-width:620px; height:min(900px,100dvh); min-height:680px; padding-inline:32px; }
+  .lift-exercise-head { min-height:84px; }
+  .lift-number-card { padding:28px 36px; }
+  body .lift-weight-value input { font-size:9rem; }
+  body .lift-reps input { font-size:3.5rem; }
+}
+@media(max-height:740px) {
+  body .lift-screen { gap:10px; padding-block:8px 12px; }
+  .lift-exercise-head { min-height:60px; }
+  .lift-number-card { padding:18px 22px; }
+  .lift-weight { padding:6px 0; }
+  body .lift-weight-value input { font-size:clamp(4.5rem,24vw,6rem); }
+  body .lift-reps input { font-size:2.5rem; }
+  body .lift-primary { min-height:56px; padding-block:12px; }
+  .lift-below { gap:0; }
+  .lift-rest { min-height:52px; }
+}
+@media(max-height:570px) {
+  body .lift-screen { height:auto; min-height:100dvh; }
+  .lift-number-card { min-height:230px; }
+  .lift-exercise-head { min-height:52px; }
+}
+@media(hover:hover) and (pointer:fine) {
+  .lift-how:hover,.lift-icon:hover { background:var(--surface); color:var(--ink); }
+  .lift-primary:hover { background:var(--accent-soft); }
+  .workout-list button:hover { color:var(--accent); }
+}
+body .lift-screen button:active,body .sheet-action:active { transform:scale(.97); transition:transform 100ms var(--ease-out); }
+@media(prefers-reduced-motion:reduce) {
+  body .lift-screen *,body .kinset-drawer,body .kinset-drawer-overlay { animation:none!important; transition-duration:100ms!important; }
+  body .lift-screen button:active { transform:none; }
+}

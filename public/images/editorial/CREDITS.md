@@ -19,3 +19,16 @@ Pexels permits free use and modification, including within websites and apps, wi
 - `mobility.jpg`: https://images.pexels.com/photos/6388980/pexels-photo-6388980.jpeg?auto=compress&cs=tinysrgb&w=1400
 - `equipment.jpg`: https://images.pexels.com/photos/35567437/pexels-photo-35567437.jpeg?auto=compress&cs=tinysrgb&w=1400
 - `lifting.jpg`: https://images.unsplash.com/photo-1521804906057-1df8fdb718b7?auto=format&fit=crop&fm=jpg&q=82&w=1600
+
+## Empty training backgrounds — 2026-11-30
+
+Original photographic-style artwork generated with the built-in image-generation tool. Used as darkened atmospheric backgrounds, separate from instructional exercise media. JPEG conversion compresses the original composition for mobile delivery.
+
+- `public/images/editorial/upper-body.jpg`: empty bench press station.
+- `public/images/editorial/lower-body.jpg`: empty leg press station.
+
+Upper-body prompt:
+> Use case: photorealistic-natural. Portrait 2:3 black-and-white photographic background for an upper-body gym workout screen. An EMPTY flat bench press station in an understated real strength gym: black upholstered bench aligned diagonally toward the camera, a racked steel barbell and modest black plates, soft out-of-focus dumbbell rack beyond. No people anywhere, no human forms, no sculptures. Editorial sports photography, tactile worn leather and knurled steel, low-key natural side light, deep neutral shadows and restrained highlights. Equipment visible in middle of composition. Keep the photograph realistic and calm; it will be darkened behind white UI typography and one orange workout progress ring. No words, no logos, no graphic elements, no app mockup, no colored glow, no smoke.
+
+Lower-body prompt:
+> Use case: photorealistic-natural. Portrait 2:3 black-and-white photographic background for a lower-body gym workout screen. An EMPTY 45-degree plate-loaded leg press machine in an understated real strength gym: textured black footplate, diagonal steel sled rails and matte black plates, upholstered seat visible in foreground. No people anywhere, no human forms or sculptures. Editorial sports photography, tactile rubber and steel, low-key natural side light, deep neutral shadows and restrained highlights. Equipment visible across middle of composition. Realistic calm photography for a dark overlay behind white UI numbers and one orange workout progress ring. No words, no logos, no graphic elements, no app mockup, no colored glow, no smoke.

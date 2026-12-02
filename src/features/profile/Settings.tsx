@@ -1,3 +1,4 @@
+import { isLocalOwner } from "../../data/localProfiles";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Select } from "../../Select";
@@ -42,7 +43,7 @@ export function SettingsPanel({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [nameError, setNameError] = useState("");
-  const isDemo = owner === "demo";
+  const isLocal = isLocalOwner(owner);
 
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => {
     const next = { ...profile, [key]: value };
@@ -59,10 +60,6 @@ export function SettingsPanel({
     <div className="settings">
       <section className="set-group">
         <h2>Training</h2>
-        <p className="fine">
-          These shape the workouts Kinset suggests. Changes apply to your next session.
-        </p>
-
         <label className="set-field">
           <span>Your name</span>
           <input
@@ -84,6 +81,8 @@ export function SettingsPanel({
             value={profile.goal}
             onValueChange={(v) => set("goal", v as Profile["goal"])}
             options={[
+              "Build muscle",
+              "Body recomposition",
               "Build strength",
               "Build consistency",
               "Support getting leaner",
@@ -122,10 +121,6 @@ export function SettingsPanel({
             onValueChange={(v) => set("equipment", v as Profile["equipment"])}
             options={["Bodyweight", "Dumbbells", "Full gym"]}
           />
-          <small>
-            Movements you cannot do are left out, and Kinset says so rather than
-            quietly swapping in something that trains a different pattern.
-          </small>
         </div>
 
         <div className="set-field">
@@ -145,7 +140,7 @@ export function SettingsPanel({
                 aria-pressed={profile.unit === unit}
                 onClick={() => set("unit", unit)}
               >
-                {unit}
+                {unit === "lb" ? "lbs" : unit}
               </button>
             ))}
           </div>
@@ -157,8 +152,8 @@ export function SettingsPanel({
         <h2>About</h2>
         <dl className="set-facts">
           <div>
-            <dt>Account</dt>
-            <dd>{email || "Demo · this device only"}</dd>
+            <dt>{isLocal ? "Saved" : "Account"}</dt>
+            <dd>{isLocal ? "On this device" : email}</dd>
           </div>
           <div>
             <dt>Workouts recorded</dt>
@@ -194,7 +189,7 @@ export function SettingsPanel({
         </details>
       </section>
 
-      {!isDemo && (
+      {!isLocal && (
         <section className="set-group set-danger">
           <h2>Account</h2>
           {confirmDelete ? (

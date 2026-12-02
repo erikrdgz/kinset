@@ -15,7 +15,7 @@ export type Route =
   | { name: "today" }
   | { name: "train" }
   | { name: "preview" }
-  | { name: "session" }
+  | { name: "session"; entryId?: string }
   | { name: "summary"; sessionId: string }
   | { name: "library"; query?: string; group?: string; exerciseId?: string }
   | { name: "progress"; exerciseId?: string }
@@ -29,6 +29,8 @@ export type TabName = "today" | "train" | "library" | "progress";
 export function tabFor(route: Route): TabName | null {
   switch (route.name) {
     case "today":
+    // Settings is a view of the profile drawer, which opens over Today.
+    case "settings":
       return "today";
     case "train":
     case "preview":
@@ -53,6 +55,9 @@ export function toHash(route: Route): string {
       if (route.group) params.set("group", route.group);
       if (route.exerciseId) params.set("id", route.exerciseId);
       break;
+    case "session":
+      if (route.entryId) params.set("entry", route.entryId);
+      break;
     case "progress":
       if (route.exerciseId) params.set("id", route.exerciseId);
       break;
@@ -75,7 +80,7 @@ export function fromHash(hash: string): Route {
     case "preview":
       return { name: "preview" };
     case "session":
-      return { name: "session" };
+      return { name: "session", entryId: params.get("entry") || undefined };
     case "summary":
       return tail
         ? { name: "summary", sessionId: decodeURIComponent(tail) }

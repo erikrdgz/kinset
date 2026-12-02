@@ -4,33 +4,7 @@
   font-weight:200 800;
   font-display:swap
 }
-:root {
-  --font-ui:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --font-display:var(--font-ui);
-  --canvas:#0c0d0e;
-  --canvas-deep:#08090a;
-  --surface:#16181a;
-  --raised:#202225;
-  --raised-high:#282b2e;
-  --border:#2b2d30;
-  --border-strong:#42454a;
-  --ink:#f4f3ef;
-  --muted:#a1a3a6;
-  --faint:#777b80;
-  --accent:#ff692b;
-  --accent-soft:#ff8452;
-  --accent-wash:rgba(255,105,43,.09);
-  --accent-ink:#160b06;
-  --grad-surface:linear-gradient(145deg,#1c1e20,#141618);
-  --grad-raised:linear-gradient(145deg,#292c2e,#1d1f21);
-  --r-card:22px;
-  --r-control:12px;
-  --glow-accent:0 3px 20px rgba(255,105,43,.12);
-  --glow-accent-strong:0 6px 28px rgba(255,105,43,.18);
-  --shadow-1:0 3px 12px #0003;
-  --shadow-2:0 10px 28px #0004;
-  --elevation:0 14px 40px #0005;
-}
+
 html {
   background:var(--canvas)
 }
@@ -1832,13 +1806,13 @@ body {
   }
 }
 /* Override the older global underline inputs on the new form surfaces. */
-body .shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+body .shell input:not(.lift-value, .run-log-value, .setup-value):not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
   border:1px solid #34373b;
   border-radius:var(--r-sm);
   background:#101214;
   box-shadow:inset 0 2px 3px #0002
 }
-body .shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus {
+body .shell input:not(.lift-value, .run-log-value, .setup-value):not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus {
   border-color:var(--accent);
   box-shadow:0 0 0 3px #ff692b18;
   outline:none
@@ -1848,30 +1822,8 @@ body .shell .search-row input.search {
   background:none;
   box-shadow:none
 }
-body .shell .training-console .set-table input {
-  border:1px solid #34373b;
-  border-radius:var(--r-sm);
-  background:linear-gradient(155deg,#202326,#17191b);
-  box-shadow:inset 0 1px 0 #ffffff05,0 4px 12px #0002
-}
-body .shell .training-console .set-table input:disabled {
-  background:#111315;
-  border-color:#25282a;
-  box-shadow:none
-}
 .shell[data-session] .workspace {
   padding:0
-}
-.shell .training-console .exercise-head h1 {
-  font-size:clamp(36px,6vw,52px);
-  letter-spacing:-.055em
-}
-body .shell .training-console .set-table input {
-  font-size:18px
-}
-.shell .training-console .exercise-head .quiet {
-  background:#16181a;
-  border:1px solid #ffffff18
 }
 body .shell .library .search-row input.search {
   border:0;
@@ -1891,20 +1843,6 @@ body .shell .library .search-row:focus-within {
   background:transparent;
   border:0
 }
-body .shell .training-console .set-table input:not([type="range"]) {
-  background:linear-gradient(155deg,#202326,#17191b);
-  border-color:#34373b;
-  box-shadow:inset 0 1px 0 #ffffff05,0 4px 12px #0002
-}
-body .shell .training-console .set-table input:not([type="range"]):disabled {
-  background:#111315;
-  border-color:#25282a;
-  box-shadow:none
-}
-body .shell .training-console .set-table input:not([type="range"]):focus {
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px #ff692b18
-}
 @media(max-width:999px) {
   .shell .resume-bar {
     bottom:calc(94px + env(safe-area-inset-bottom))
@@ -1913,9 +1851,6 @@ body .shell .training-console .set-table input:not([type="range"]):focus {
 @media(max-width:699px) {
   body .shell :is(input,select),body .shell .library .search-row input.search {
     font-size:16px
-  }
-  .shell .training-console .set-table input {
-    font-size:18px
   }
 }
 body .shell :is(.saved-plan p,.plan-empty,.plan-day-order) {

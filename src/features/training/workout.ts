@@ -1,10 +1,8 @@
 /**
  * Turning a plan into a session, and the facts the training screens need about it.
  */
-import { demoIds } from "../../motion/catalog";
+import { legacyStarterPlan } from "./recommendation";
 import {
-  assumedEquipment,
-  buildLineup,
   convertLoad,
   DEFAULT_REST_SECONDS,
   findExercise,
@@ -13,9 +11,8 @@ import {
   type Session2,
   type SessionExercise,
   type Unit,
-  startingSets,
 } from "../../domain";
-import { defaultEntry, targetReps, type PlanEntry } from "../../plans";
+import { targetReps, type PlanEntry } from "../../plans";
 import type { Lineup } from "../../domain";
 
 export type Workout = {
@@ -31,9 +28,8 @@ export type Workout = {
 /**
  * The next workout.
  *
- * A custom plan is used verbatim. Otherwise a balanced lineup is generated from the
- * equipment the user said they have — and any slot it cannot fill is reported back
- * instead of being quietly replaced by whatever movement happened to fit.
+ * An active plan is used verbatim. Legacy profiles use the same authored starter
+ * templates they originally started with. Manual mode starts empty so exercises can be added at the gym.
  */
 export function nextWorkout(journal: Journal, profile: Profile): Workout {
   const custom = journal.plans?.find((p) => p.id === journal.activePlanId);
@@ -51,24 +47,14 @@ export function nextWorkout(journal: Journal, profile: Profile): Workout {
     };
   }
 
-  const finished = journal.sessions.filter((s) => s.status === "finished").length;
-  const seed = journal.demoSeed ?? 1;
-  const lineup = buildLineup(
-    assumedEquipment(profile.equipment),
-    seed + finished * 7919,
-    undefined,
-    journal.demoSeed === undefined ? undefined : (id) => demoIds.has(id),
-  );
-  const sets = startingSets(profile.experience);
-
+  if (profile.trainingMode === "custom") return {
+    name: "My workout", planName: "Build as you go", entries: [], unmet: [],
+  };
+  const recommendation = legacyStarterPlan(profile);
+  const finished = journal.sessions.filter(s => s.status === "finished" && !s.planId).length;
+  const day = recommendation.plan.days[finished % recommendation.plan.days.length];
   return {
-    name: `Full body ${finished % 2 ? "B" : "A"}`,
-    planName: `${profile.days}-day foundation`,
-    entries: lineup.filled.map((f) => ({
-      ...defaultEntry(f.exercise.id),
-      sets,
-    })),
-    unmet: lineup.unmet,
+    name: day.name, planName: recommendation.plan.name, entries: day.entries, unmet: [],
   };
 }
 

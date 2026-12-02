@@ -1,8 +1,9 @@
+import { TrainingBasics } from "./TrainingBasics";
+import { Select } from "../../Select";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Search, Dumbbell, MoveUpRight, Play } from "lucide-react";
+import { ChevronRight, Search, Dumbbell, MoveUpRight } from "lucide-react";
 import {
   equipmentNames,
-  patternNames,
   publishedExercises,
   libraryGroups,
   libraryGroupFor,
@@ -43,6 +44,7 @@ export function Library({
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
+  const [basics, setBasics] = useState(false);
   const [alphabetical, setAlphabetical] = useState(false);
   const [, setManifestReady] = useState(false);
 
@@ -86,15 +88,8 @@ export function Library({
 
   return (
     <div className="library">
-      <header className="editorial-heading"><div><h1>Movement library<span className="orange-dot">.</span></h1></div><span className="heading-date">{publishedExercises.length} exercise guides</span></header>
-      <div className={`library-discovery ${!query.trim() && (!group || group === "all") ? "has-feature" : ""}`}>
-      {!query.trim() && (!group || group === "all") && <button className="library-editorial library-feature" data-reveal onClick={() => onSelect("lateral")}>
-        <img src={`${import.meta.env.BASE_URL}movements/wger/lateral.jpg`} alt=""/>
-        <span className="library-feature-copy"><span className="kicker">Filmed movement guide</span><strong>Dumbbell<br/>lateral raise.</strong><span className="library-feature-action"><Play size={14} fill="currentColor" aria-hidden="true"/> View technique & muscles</span></span>
-        <MoveUpRight className="library-feature-arrow" size={24} aria-hidden="true"/>
-      </button>}
-
-      <div className="library-query">
+      <header className="editorial-heading"><h1>Library</h1><button className="quiet library-basics-link" onClick={() => setBasics(true)}>Training basics</button></header>
+      {basics && <TrainingBasics onClose={() => setBasics(false)}/>}
       <div className="search-row">
         <Search size={18} aria-hidden="true" />
         <input
@@ -107,25 +102,7 @@ export function Library({
         />
       </div>
 
-      <div className="filters" role="group" aria-label="Filter by body region or activity">
-        <button
-          className={!group || group === "all" ? "chip selected" : "chip"}
-          aria-pressed={!group || group === "all"}
-          onClick={() => onGroup("all")}
-        >
-          All <span className="filter-count">{publishedExercises.length}</span>
-        </button>
-        {groups.map((g) => (
-          <button
-            key={g.id}
-            className={group === g.id ? "chip selected" : "chip"}
-            aria-pressed={group === g.id}
-            onClick={() => onGroup(g.id)}
-          >
-            {g.label} <span className="filter-count">{publishedExercises.filter((exercise) => libraryGroupFor(exercise) === g.id).length}</span>
-          </button>
-        ))}
-      </div>
+      <label className="library-filter">Muscle group<Select label="Muscle group" value={group || "all"} onValueChange={onGroup} options={[{ value: "all", label: "All exercises" }, ...groups.map(g => ({ value: g.id, label: g.label }))]}/></label>
 
       <div className="library-controls"><span className="library-result-count">{matches.length} {matches.length === 1 ? "movement" : "movements"}</span>
         <button
@@ -144,13 +121,11 @@ export function Library({
           </button>
         )}
       </div>
-      </div>
-      </div>
 
       {sections.length ? (
-        sections.map((section, sectionIndex) => (
+        sections.map((section) => (
           <section key={section.id} className="library-group">
-            <div className="library-group-title"><span>{String(sectionIndex+1).padStart(2,"0")}</span><h2>{section.label}</h2><small>{section.items.length} {section.items.length === 1 ? "movement" : "movements"}</small></div>
+            <div className="library-group-title"><h2>{section.label}</h2><small>{section.items.length} {section.items.length === 1 ? "movement" : "movements"}</small></div>
             <ul className="exercise-list">
               {section.items.map((e) => (
                 <li key={e.id}>
@@ -159,9 +134,6 @@ export function Library({
                     <span className="exercise-name">
                       <strong>{e.name}</strong>
                       <small>
-                        {e.patterns.map((p) => patternNames[p]).join(" · ")}
-                      </small>
-                      <small className="faint">
                         {e.requires.length
                           ? e.requires.map((r) => equipmentNames[r]).join(" · ")
                           : "No equipment"}
@@ -178,10 +150,6 @@ export function Library({
         <div className="empty-inline">
           <p>
             <strong>Nothing matches “{query.trim()}”.</strong>
-          </p>
-          <p className="muted">
-            Try a shorter word, or clear the filters to see all{" "}
-            {publishedExercises.length} movements.
           </p>
           <button
             className="quiet"

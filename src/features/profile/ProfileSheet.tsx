@@ -1,3 +1,4 @@
+import { isLocalOwner } from "../../data/localProfiles";
 import { useState } from "react";
 import { ChevronRight, LogOut, Settings as SettingsIcon } from "lucide-react";
 import { Sheet } from "../../ui/Sheet";
@@ -37,6 +38,7 @@ export function ProfileSheet({
   onProfileChange,
   onDeleteAccount,
   onSignOut,
+  initialView = "home",
 }: {
   profile: Profile;
   email?: string;
@@ -49,9 +51,11 @@ export function ProfileSheet({
   onProfileChange: (next: Profile) => void;
   onDeleteAccount: () => void;
   onSignOut: () => void;
+  /** #/settings is a real address, so the drawer can be asked to open on that view. */
+  initialView?: "home" | "settings";
 }) {
-  const [view, setView] = useState<"home" | "settings">("home");
-  const isDemo = owner === "demo";
+  const [view, setView] = useState<"home" | "settings">(initialView);
+  const isLocal = isLocalOwner(owner);
 
   const settings = view === "settings";
 
@@ -83,7 +87,7 @@ export function ProfileSheet({
           <div className="ps-who">
             <strong>{profile.name}</strong>
             <span className="ps-sub">
-              {email ? <span className="ps-email">{email}</span> : "Demo account"}
+              {email && !isLocal && <span className="ps-email">{email}</span>}
               <span className="ps-state" data-state={state}>
                 <i aria-hidden="true" />
                 {status}
@@ -112,7 +116,7 @@ export function ProfileSheet({
                   aria-pressed={profile.unit === unit}
                   onClick={() => onProfileChange({ ...profile, unit })}
                 >
-                  {unit}
+                  {unit === "lb" ? "lbs" : unit}
                 </button>
               ))}
             </div>
@@ -127,7 +131,7 @@ export function ProfileSheet({
 
         <button className="ps-signout" onClick={onSignOut}>
           <LogOut size={17} aria-hidden="true" />
-          {isDemo ? "Leave the demo" : "Sign out"}
+          {isLocal ? "Switch profile" : "Sign out"}
         </button>
       </div>
       )}

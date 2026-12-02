@@ -16,6 +16,7 @@
  */
 import { get, set, del } from "idb-keyval";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isLocalOwner } from "./localProfiles";
 import { supabase } from "../backend";
 import {
   emptyJournal,
@@ -76,7 +77,7 @@ export function useJournal(owner: string) {
   const serial = useRef(Promise.resolve());
   const busy = useRef(false);
   const alive = useRef(true);
-  const isDemo = owner === "demo";
+  const isLocal = isLocalOwner(owner);
 
   /**
    * Writes are serialised and awaited. The returned promise resolves only once the data
@@ -87,19 +88,20 @@ export function useJournal(owner: string) {
       serial.current = serial.current
         .then(() => set(localKey(owner), next))
         .then(() => {
-          if (!alive.current) return;
-          setState(isDemo ? "savedLocal" : next.dirty ? "syncPending" : "synced");
+          // An earlier queued set edit cannot mark a later workout finish as saved.
+          if (!alive.current || next !== record.current) return;
+          setState(isLocal ? "savedLocal" : next.dirty ? "syncPending" : "synced");
         })
         .catch(() => {
-          if (alive.current) setState("storageFailed");
+          if (alive.current && next === record.current) setState("storageFailed");
         });
       return serial.current;
     },
-    [owner, isDemo],
+    [owner, isLocal],
   );
 
   const sync = useCallback(async () => {
-    if (isDemo || !supabase || busy.current || !alive.current) return;
+    if (isLocal || !supabase || busy.current || !alive.current) return;
     busy.current = true;
     try {
       const current = record.current;
@@ -170,7 +172,7 @@ export function useJournal(owner: string) {
     } finally {
       busy.current = false;
     }
-  }, [owner, persist, isDemo]);
+  }, [owner, persist, isLocal]);
 
   useEffect(() => {
     alive.current = true;
@@ -221,7 +223,7 @@ export function useJournal(owner: string) {
 
         setData(record.current.data);
         setReady(true);
-        setState(isDemo ? "savedLocal" : "savedLocal");
+        setState("savedLocal");
         void sync();
       } catch {
         if (!cancelled) {
@@ -231,15 +233,15 @@ export function useJournal(owner: string) {
       }
     })();
 
-    const timer = setInterval(() => void sync(), 5000);
-    window.addEventListener("online", sync);
+    const timer = isLocal ? undefined : setInterval(() => void sync(), 5000);
+    if (!isLocal) window.addEventListener("online", sync);
     return () => {
       cancelled = true;
       alive.current = false;
       clearInterval(timer);
       window.removeEventListener("online", sync);
     };
-  }, [owner, isDemo, persist, sync]);
+  }, [owner, isLocal, persist, sync]);
 
   /**
    * Apply a change. The in-memory state updates immediately so the interface stays
@@ -248,16 +250,16 @@ export function useJournal(owner: string) {
    */
   const update = useCallback(
     (next: Journal) => {
-      record.current = { ...record.current, data: next, dirty: !isDemo };
+      record.current = { ...record.current, data: next, dirty: !isLocal };
       setData(next);
       setState("saving");
       return persist(record.current);
     },
-    [persist, isDemo],
+    [persist, isLocal],
   );
 
   const loadCloud = useCallback(async () => {
-    if (!supabase) return;
+    if (isLocal || !supabase) return;
     const { data: row, error } = await supabase
       .from("journals")
       .select("payload,revision")
@@ -277,7 +279,7 @@ export function useJournal(owner: string) {
     setData(parsed.journal);
     await persist(record.current);
     setState("synced");
-  }, [owner, persist]);
+  }, [owner, persist, isLocal]);
 
   return {
     data,

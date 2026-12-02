@@ -1,0 +1,38 @@
+/* The between-sets screen. One left margin, nothing centred, the clock as the figure. */
+/* It bleeds past the stage to the screen's own edges — a screen, not a panel sitting
+   on one. The gutter it has to escape is the lift screen's padding, which changes
+   with the viewport, so it is read from a variable rather than written in twice. */
+.between-sets {
+  --gutter:var(--lift-gutter,20px);
+  position:absolute; z-index:4;
+  inset:0 calc(var(--gutter) * -1) calc((var(--gutter) + env(safe-area-inset-bottom)) * -1);
+  padding:0 var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:0;
+  background:var(--canvas);
+}
+.between-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:6px 0 14px; }
+.between-head small,.between-counter {
+  font-family:var(--font-display); font-weight:700; font-size:.8125rem;
+  text-transform:uppercase; letter-spacing:.16em; color:var(--muted);
+}
+.between-clock {
+  margin:0; font-family:var(--font-display); font-weight:800;
+  font-size:clamp(5rem,30vw,9rem); line-height:.8; letter-spacing:-.045em; color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+/* The depletion. A solid block, scaled on the x axis, easing across each tick. */
+.between-rule { display:block; height:16px; margin-top:24px; background:var(--raised); overflow:hidden; }
+.between-rule>i {
+  display:block; height:100%; background:var(--accent);
+  transform-origin:left center; transition:transform 1s linear;
+}
+.between-figure {
+  display:flex; align-items:baseline; gap:8px; margin:auto 0 26px;
+  font-family:var(--font-display); font-weight:800; font-size:clamp(2rem,10vw,3rem);
+  line-height:1; letter-spacing:-.03em; color:var(--ink); text-transform:uppercase;
+}
+.between-figure b { font-weight:800; }
+.between-figure span { font-size:.42em; font-weight:700; letter-spacing:.1em; color:var(--muted); }
+.between-figure i { font-style:normal; font-size:.6em; color:var(--muted); margin-inline:2px; }
+
+@media (prefers-reduced-motion:reduce) { .between-rule>i { transition:none; } }

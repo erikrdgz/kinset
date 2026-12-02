@@ -1,62 +1,71 @@
-/**
- * Kinset design tokens.
- *
- * The references the art direction came from all use an acid lime accent. Kinset's
- * accent is orange, so lime reads as orange here, and the neutrals lean warm to sit
- * with it.
- *
- * What makes those references look expensive is not the hue — it is light. Surfaces are
- * gradients rather than flat fills, every raised element carries a hairline highlight
- * along its top edge where light would catch it, shadows are deep and soft, and the
- * accent throws glow onto what sits near it. Flat rectangles with 1px borders read as a
- * wireframe no matter how good the palette is, which is what the first pass shipped.
- *
- * Contrast against --canvas: ink 17.6:1, muted 10.2:1, accent 6.9:1, and --accent-ink
- * on filled accent 6.6:1. All pass WCAG AA for normal text.
- */
+/* Shared palette, typography, spacing and interaction tokens. */
 :root {
   /* Surfaces, darkest to lightest. */
-  --canvas: #0c0b0b;
+  --canvas: #0a0a0a;
   --canvas-deep: #060606;
-  --surface: #171615;
-  --raised: #221f1e;
-  --raised-high: #2b2826;
-  --border: #322e2c;
-  --border-strong: #4a4542;
+  --surface: #181818;
+  --raised: #242424;
+  --raised-high: #303030;
+  --border: #303030;
+  --border-strong: #505050;
   /* The hairline of caught light along a raised edge. */
   --edge: rgba(255, 255, 255, 0.07);
   --edge-strong: rgba(255, 255, 255, 0.12);
 
   /* Text. --muted is a neutral; the accent is never used as a quiet colour. */
-  --ink: #f5f3f0;
-  --muted: #b5afa9;
-  --faint: #827c77;
+  --ink: #f6f6f3;
+  --muted: #b4b4b4;
+  --faint: #a3a3a3;
 
   /* Brand. */
-  --accent: #ff692b;
-  --accent-soft: #ff8d57;
+  --accent: #ff5a1f;
+  --accent-soft: #ff703d;
   --accent-deep: #d84a12;
   --accent-wash: rgba(255, 105, 43, 0.14);
   --accent-ink: #140d09;
 
-  /* Gradients. Surfaces are lit, not painted. */
-  --grad-surface: linear-gradient(170deg, #1d1b1a 0%, #141312 100%);
-  --grad-raised: linear-gradient(170deg, #2a2725 0%, #1e1c1b 100%);
-  --grad-accent: linear-gradient(160deg, #ff8d57 0%, #ff692b 52%, #e4531a 100%);
-  --grad-accent-soft: linear-gradient(
-    160deg,
-    rgba(255, 141, 87, 0.22) 0%,
-    rgba(255, 105, 43, 0.06) 100%
-  );
-
-  /* Glow: what stops the accent looking like flat paint. */
-  --glow-accent: 0 0 24px rgba(255, 105, 43, 0.38);
-  --glow-accent-strong: 0 0 40px rgba(255, 105, 43, 0.5);
+  /* Compatibility aliases: controls and surfaces use flat fills. */
+  --grad-surface: var(--surface);
+  --grad-raised: var(--raised);
+  --grad-accent: var(--accent);
+  --grad-accent-soft: var(--accent-wash);
+  --glow-accent: none;
+  --glow-accent-strong: none;
 
   /* Status gets its own hues. The accent is not a universal "good". */
   --warning: #f2b544;
   --danger: #ff6b61;
   --success: #6fd38b;
+
+  /* Signals.
+     Status above is about correctness — a warning, an error. These are about what a
+     number MEANS: which way it went, what kind of work it was. A one-colour app cannot
+     say "this rose" with colour, so it ends up saying it with a label and reads flat.
+     Every one of these is tuned to sit beside the accent rather than compete with it. */
+  --signal-rise: #d8ff47;
+  --signal-heat: #ff9f1c;
+  --signal-deep: #7c6cff;
+  --signal-cool: #4fd8e8;
+  --signal-rise-wash: rgba(216, 255, 71, 0.16);
+  --signal-heat-wash: rgba(255, 159, 28, 0.16);
+  --signal-deep-wash: rgba(124, 108, 255, 0.18);
+
+  /* Ramps. A gradient is how a figure says which direction it travelled. */
+  --ramp-rise: linear-gradient(135deg, var(--accent) 0%, var(--signal-heat) 46%, var(--signal-rise) 100%);
+  --ramp-heat: linear-gradient(135deg, var(--accent-deep) 0%, var(--signal-heat) 100%);
+  --ramp-deep: linear-gradient(135deg, var(--signal-deep) 0%, var(--accent) 100%);
+  --ramp-cool: linear-gradient(135deg, var(--signal-cool) 0%, var(--signal-deep) 100%);
+
+  /* Depth for display figures. A number should sit in the page, not float on top of it:
+     a hairline of light on its upper edge, and a shadow it actually casts. */
+  --lift-display:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2))
+    drop-shadow(0 10px 26px rgba(0, 0, 0, 0.75))
+    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+  --glow-rise: 0 0 56px rgba(216, 255, 71, 0.26);
+  --glow-heat: 0 0 56px rgba(255, 159, 28, 0.28);
+  --glow-deep: 0 0 56px rgba(124, 108, 255, 0.30);
+  --glow-cool: 0 0 56px rgba(79, 216, 232, 0.26);
 
   /* Spacing scale. */
   --s1: 4px;
@@ -69,12 +78,16 @@
   --gutter: 20px;
   --card-pad: 20px;
 
-  /* Corners. Larger than the first pass; the references are generous here. */
-  --r-sm: 12px;
-  --r-control: 14px;
-  --r-card: 22px;
-  --r-sheet: 28px;
-  --r-pill: 999px;
+  /* Shared component geometry.
+     Square. The direction is a poster, and a poster has no rounded corners: a radius
+     here was the one thing every screen still had in common with every other app, and
+     chasing it control by control was never going to end. Circles that are meant to be
+     circles set 50% themselves and are unaffected. */
+  --r-sm: 0px;
+  --r-control: 0px;
+  --r-card: 0px;
+  --r-sheet: 0px;
+  --r-pill: 0px;
 
   /* Targets. The 48px product minimum deliberately exceeds WCAG 2.2's 24px. */
   --target: 48px;
@@ -82,7 +95,7 @@
 
   /* Type. */
   --font-display: "Barlow Condensed", sans-serif;
-  --font-ui: "Barlow", system-ui, sans-serif;
+  --font-ui: Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --t-meta: 0.8125rem;
   --t-body: 1rem;
   --t-section: 1.25rem;
@@ -95,10 +108,20 @@
   --shadow-3: 0 4px 8px rgba(0, 0, 0, 0.55), 0 32px 64px rgba(0, 0, 0, 0.6);
   --inset-edge: inset 0 1px 0 var(--edge);
 
+  /* Dark neumorphism: one light source above-left. The fill has to sit above pure
+     black for both the shadow and the caught highlight to register at all. */
+  --neu-fill: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+  --neu-fill-flat: #151515;
+  --neu-raised: 7px 7px 16px rgba(0, 0, 0, 0.8), -4px -4px 12px rgba(255, 255, 255, 0.045);
+  --neu-raised-sm: 4px 4px 10px rgba(0, 0, 0, 0.72), -3px -3px 8px rgba(255, 255, 255, 0.04);
+  --neu-pressed: inset 5px 5px 11px rgba(0, 0, 0, 0.85), inset -3px -3px 8px rgba(255, 255, 255, 0.05);
+  --neu-groove: inset 0 2px 4px rgba(0, 0, 0, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.035);
+
   /* Motion. Durations from the art direction's table; the curve is a soft overshoot. */
   --m-press: 120ms;
   --m-set: 180ms;
-  --m-sheet: 300ms;
+  --m-sheet: 320ms;
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --m-switch: 200ms;
   --m-draw: 900ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

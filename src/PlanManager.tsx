@@ -1,10 +1,13 @@
+import { legacyStarterPlan, useRecommendedPlan, coverageNote, TRAINING_SOURCE } from "./features/training/recommendation";
+import { ProgramPicker } from "./features/training/ProgramPicker";
+import { PlanOrigin } from "./features/training/ProgramPreview";
 import { Select } from "./Select";
+import { workoutPhoto } from "./features/training/exercisePhoto";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, ChevronRight } from "lucide-react";
 import { strengthExercises, type Journal } from "./domain";
 import {
   newPlan,
-  foundationPlan,
   defaultEntry,
   planSchema,
   type WorkoutPlan,
@@ -31,6 +34,7 @@ export default function Plans({
   onPreview: (id: string) => void;
   onStart: (plan: WorkoutPlan, day: PlanDay) => void;
 }) {
+  const [findingPlan, setFindingPlan] = useState(false);
   const [dayIndex, setDayIndex] = useState(0),
     [query, setQuery] = useState(""),
     [equipment, setEquipment] = useState("All"),
@@ -45,7 +49,7 @@ export default function Plans({
     setQuery("");
   };
   const change = (plan: WorkoutPlan) => {
-    update({ ...data, planDraft: plan });
+    update({ ...data, planDraft: { ...plan, ...(plan.origin ? { origin: { ...plan.origin, edited: true } } : {}) } });
     setError("");
   };
   const day = draft?.days[Math.min(dayIndex, draft.days.length - 1)];
@@ -75,7 +79,7 @@ export default function Plans({
         ? plans.map((p) => (p.id === result.data.id ? result.data : p))
         : [...plans, result.data],
       planDraft: null,
-      activePlanId: data.activePlanId,
+      activePlanId: exists ? data.activePlanId : result.data.id,
     });
     setError("");
   }
@@ -85,10 +89,6 @@ export default function Plans({
         <div className="page-heading">
           <div>
             <h1>Build your plan.</h1>
-            <p className="muted">
-              Your draft saves as you go. Save the plan when it’s ready to
-              train.
-            </p>
           </div>
         </div>
         <label className="plan-label">
@@ -178,10 +178,6 @@ export default function Plans({
             </button>
           ))}
         </div>
-        <p className="fine">
-          Rep targets apply to each set. For one-sided movements, targets are
-          per side.
-        </p>
         {!day.entries.length && (
           <p className="plan-empty">
             Add your first exercise from the library below.
@@ -351,7 +347,7 @@ export default function Plans({
         )}
         <div className="plan-save">
           <button className="primary" onClick={save}>
-            Save plan <ChevronRight size={18} />
+            {plans.some(p => p.id === draft.id) ? "Save changes" : "Save and use plan"}
           </button>
           <button
             className="text-button"
@@ -367,78 +363,66 @@ export default function Plans({
     );
   return (
     <section className="plan-collection">
-      <div className="page-heading">
-        <div>
-          <h2>Your plans</h2>
-        </div>
-      </div>
+      {findingPlan && <ProgramPicker profile={data.profile!} onClose={() => setFindingPlan(false)} onUse={plan => {
+        update(useRecommendedPlan(data, plan));
+        setFindingPlan(false);
+      }}/> }
       <div className="plan-actions">
-        <button className="primary" onClick={() => begin(newPlan())}>
+        <button className={plans.length ? "secondary" : "primary"} onClick={() => begin(newPlan())}>
           <Plus size={18} /> Create plan
         </button>
         <button
           className="secondary"
-          onClick={() => begin(foundationPlan(data.profile!))}
+          onClick={() => setFindingPlan(true)}
         >
-          Customize foundation
+          Find a plan
         </button>
       </div>
       {data.active && (
         <p className="fine">
-          You have a session in progress. Plan edits apply to future sessions;
-          finish or discard that session before starting another day.
+          Workout in progress. Plan edits apply next time.
         </p>
       )}
-      <article className="saved-plan" data-active={!data.activePlanId || undefined}>
+      {!data.activePlanId && data.profile?.trainingMode !== "custom" && <article className="saved-plan" data-active>
         <div className="saved-plan-heading">
           <div>
-            <span className="eyebrow">
-              {!data.activePlanId ? "ACTIVE ROUTINE" : "STARTER ROUTINE"}
-            </span>
-            <h2>Foundation</h2>
+            <h2>{legacyStarterPlan(data.profile!).plan.name}</h2>
             <p>
               {data.profile!.days} sessions per week · {data.profile!.equipment}
             </p>
           </div>
-          <button
-            className="secondary"
-            disabled={!data.activePlanId}
-            onClick={() => update({ ...data, activePlanId: null })}
-          >
-            {!data.activePlanId ? "Active" : "Use foundation"}
-          </button>
+          <span className="plan-active">In use</span>
         </div>
-      </article>
-      {plans.map((plan) => (
+      </article>}
+      {[...plans].sort((a, b) => Number(b.id === data.activePlanId) - Number(a.id === data.activePlanId)).map((plan) => (
         <article className="saved-plan" key={plan.id} data-active={data.activePlanId === plan.id || undefined}>
           <div className="saved-plan-heading">
             <div>
-              <span className="eyebrow">
-                {data.activePlanId === plan.id ? "ACTIVE PLAN" : "CUSTOM PLAN"}
-              </span>
+
               <h2>{plan.name}</h2>
               <p>
                 {plan.days.length} workout{" "}
                 {plan.days.length === 1 ? "day" : "days"}
               </p>
             </div>
-            <button
+            {data.activePlanId === plan.id ? <span className="plan-active">In use</span> : <button
               className="secondary"
-              disabled={data.activePlanId === plan.id}
               onClick={() => update({ ...data, activePlanId: plan.id })}
-            >
-              {data.activePlanId === plan.id ? "Active" : "Use plan"}
-            </button>
+            >Use plan</button>}
           </div>
           <div className="saved-plan-days">
             {plan.days.map((day, i) => (
               <div key={day.id}>
+                {/* The plan page is where tomorrow gets chosen, and it was choosing
+                    between lines of text. The same photograph the hero uses carries
+                    the day here, at the size a list can hold. */}
+                <img className="plan-day-photo" src={workoutPhoto(day.name)} alt="" loading="lazy"/>
                 <div>
                   <strong>{day.name}</strong>
                   <small>
-                    {day.entries.length} exercises ·{" "}
+                    {day.entries.length} {day.entries.length === 1 ? "exercise" : "exercises"} ·{" "}
                     {day.entries.reduce((n, e) => n + e.sets, 0)} sets
-                    {(data.planProgress?.[plan.id] || 0) % plan.days.length ===
+                    {data.activePlanId === plan.id && (data.planProgress?.[plan.id] || 0) % plan.days.length ===
                     i
                       ? " · Up next"
                       : ""}
@@ -464,6 +448,8 @@ export default function Plans({
               </div>
             ))}
           </div>
+          <PlanOrigin plan={plan}/>
+          {coverageNote(plan.days.flatMap(d => d.entries)) && <details className="plan-balance"><summary>Check weekly balance</summary><p>{coverageNote(plan.days.flatMap(d => d.entries))}</p><a href={TRAINING_SOURCE} target="_blank" rel="noreferrer">Training guidance</a></details>}
           <div className="plan-card-actions">
             <button className="text-button" onClick={() => begin(plan)}>
               Edit plan
@@ -521,7 +507,7 @@ export default function Plans({
       ))}
       {!plans.length && (
         <p className="plan-empty">
-          Start from a blank plan or adapt your foundation routine.
+          Save a routine here, or add exercises during a workout.
         </p>
       )}
     </section>

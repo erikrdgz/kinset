@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ChevronRight, Footprints, Info, LockKeyhole, MapPin, Pause, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, MapPin, Trash2 } from "lucide-react";
 import {
   activeSeconds,
   averagePace,
@@ -7,256 +7,46 @@ import {
   formatClock,
   formatDistance,
   formatPace,
-  newRun,
   runDistance,
   splits,
   trimForSharing,
   type DistanceUnit,
   type RunActivity,
 } from "../../domain/running";
-import { useRunRecorder, recorderErrorText } from "./useRecorder";
+import { createRunLog } from "./manualRun";
 import { commitRun, deleteRun, loadRuns } from "../../data/runs";
 import { RouteMap } from "../../ui/RouteMap";
-import { Sheet } from "../../ui/Sheet";
 import "./running.css";
 
-/** One ticking clock for the screen rather than one per metric. */
-function useNow(active: boolean) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, [active]);
-  return now;
-}
-
-/**
- * Running.
- *
- * The honest position, stated on the screen rather than buried: this records while the
- * app is open and in front of you. Browsers are permitted to stop delivering positions
- * to a hidden page, so a pocketed phone with a locked screen is not something this can
- * promise. Reliable screen-locked recording needs a native recorder, and the brief gates
- * that on a field-test matrix across real devices.
- *
- * Everything else is real: filtered samples, measured distance, splits, pause intervals,
- * a route drawn from the data, and privacy trimming before anything is shared.
- */
-export function Run({
-  owner,
-  unit,
-}: {
-  owner: string;
-  unit: DistanceUnit;
-}) {
-  const recorder = useRunRecorder(owner);
+/** Record completed activity without asking runners to keep their phone awake. */
+export function Run({ owner, unit }: { owner: string; unit: DistanceUnit }) {
   const [history, setHistory] = useState<RunActivity[]>([]);
   const [viewing, setViewing] = useState<RunActivity | null>(null);
-  const [manual, setManual] = useState(false);
   const [activityType, setActivityType] = useState<RunActivity["type"]>("run");
-
+  const [saved, setSaved] = useState(false);
   useEffect(() => {
-    void loadRuns(owner).then(setHistory);
+    let current = true;
+    void loadRuns(owner).then(runs => { if (current) setHistory(runs); });
+    return () => { current = false; };
   }, [owner]);
 
-  const recording = recorder.state === "recording" || recorder.state === "acquiring";
-  const now = useNow(recording);
+  if (viewing) return <RunSummary activity={viewing} unit={unit} onBack={() => setViewing(null)} onDelete={async () => {
+    setHistory(await deleteRun(owner, viewing.id)); setViewing(null);
+  }}/>;
 
-  if (viewing)
-    return (
-      <RunSummary
-        activity={viewing}
-        unit={unit}
-        onBack={() => setViewing(null)}
-        onDelete={async () => {
-          setHistory(await deleteRun(owner, viewing.id));
-          setViewing(null);
-        }}
-      />
-    );
-
-  if (recorder.activity) {
-    const activity = recorder.activity;
-    const track = buildTrack(activity.samples);
-    const seconds = activeSeconds(activity, now);
-    const paused = recorder.state === "paused";
-
-    return (
-      <div className="run-live running-studio running-active">
-        <header className="running-live-header">
-          <div><h1>{activity.title}<span className="orange-dot">.</span></h1></div>
-          <span className="running-status" data-paused={paused}><i aria-hidden="true" />{paused ? "Paused" : recorder.state === "acquiring" ? "Finding GPS" : recorder.error ? "GPS unavailable" : "Recording"}</span>
-        </header>
-
-        {/* Distance is the headline; everything else is support. */}
-        <div className="running-live-instrument">
-        <div className="running-distance-surface">
-        <div className="running-distance-label">Distance covered</div>
-        <p className="run-figure tabular" aria-live="off">
-          {(track.distance / (unit === "km" ? 1000 : 1609.344)).toFixed(2)}
-          <small>{unit.toUpperCase()}</small>
-        </p>
-        </div>
-
-        <div className="running-seam">
-          <span>{paused ? "Resume recording" : "Pause recording"}</span>
-          <button className="running-seam-control" onClick={paused ? recorder.resume : recorder.pause} aria-label={paused ? "Resume recording" : "Pause recording"}>
-            {paused ? <Play size={24} fill="currentColor" aria-hidden="true" /> : <Pause size={24} fill="currentColor" aria-hidden="true" />}
-          </button>
-        </div>
-
-        <dl className="run-metrics">
-          <div>
-            <dt>Time</dt>
-            <dd className="tabular">{formatClock(seconds)}</dd>
-          </div>
-          <div>
-            <dt>Avg pace</dt>
-            <dd className="tabular">
-              {formatPace(averagePace(track.distance, seconds, unit), unit)}
-            </dd>
-          </div>
-          <div>
-            <dt>Accuracy</dt>
-            <dd className="tabular">
-              {recorder.accuracy ? `±${Math.round(recorder.accuracy)} m` : "—"}
-            </dd>
-          </div>
-        </dl>
-        </div>
-
-        {recorder.error && (
-          <p className="notice-inline" role="alert"><Info size={18} aria-hidden="true" /><span>{recorderErrorText[recorder.error]}</span></p>
-        )}
-
-        {recorder.state === "acquiring" && (
-          <p className="notice-inline" role="status">
-            <Info size={18} aria-hidden="true" />
-            <span>Waiting for a position. This can take a moment outdoors.</span>
-          </p>
-        )}
-
-        {recorder.wasInterrupted && (
-          <p className="notice-inline" role="status">
-            <Info size={18} aria-hidden="true" />
-            <span>
-              Kinset was in the background. Your browser may have stopped recording
-              during that time, so this route may have a gap.
-            </span>
-          </p>
-        )}
-
-        {track.gaps.length > 0 && (
-          <p className="fine">
-            {track.gaps.length} break{track.gaps.length === 1 ? "" : "s"} in reception
-            so far. Distance covered during a break is not counted.
-          </p>
-        )}
-
-        <div className="running-route-heading"><span><MapPin size={14} aria-hidden="true" /> Your route</span><small>{paused ? "PAUSED" : recorder.error ? "GPS UNAVAILABLE" : "LIVE RECORDING"}</small></div>
-        <RouteMap samples={activity.samples} className="run-live-map" />
-        <p className="running-live-note">Keep Kinset open and your screen on while recording.</p>
-
-        <div className="run-controls">
-          {/* Finish is deliberately separated from pause. */}
-          <button
-            className="quiet running-finish"
-            onClick={async () => {
-              const finished = await recorder.finish();
-              if (finished) {
-                setHistory(await loadRuns(owner));
-                setViewing(finished);
-              }
-            }}
-          >
-            <Square size={18} aria-hidden="true" />
-              Finish {activity.type}
-          </button>
-        </div>
-        <button className="quiet danger run-discard" onClick={recorder.discard}>
-          Discard this run
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="run running-studio">
-      <header className="editorial-heading"><div><h1>Run<span className="orange-dot">.</span></h1></div></header>
-
-      <div className="running-launch">
-        <div className="running-editorial">
-          <img src={`${import.meta.env.BASE_URL}images/editorial/running.jpg`} alt="Runner training outdoors" />
-          <div className="running-editorial-copy"><h2>{activityType === "run" ? "Run" : "Walk"}<br />outside<span>.</span></h2><p>Distance. Time. Pace.</p></div>
-        </div>
-
-        <div className="running-seam running-start-seam"><span>Start {activityType}</span><button className="running-seam-control" onClick={() => recorder.start(activityType)} aria-label={`Start a ${activityType} with GPS`}><Play size={25} fill="currentColor" aria-hidden="true" /></button></div>
-        <div className="running-launch-panel">
-          <div className="running-mode" role="group" aria-label="Activity type"><button aria-pressed={activityType === "run"} onClick={() => setActivityType("run")}>Run</button><button aria-pressed={activityType === "walk"} onClick={() => setActivityType("walk")}>Walk</button></div>
-
-      {recorder.error && (
-        <p className="notice-inline" role="alert">
-          <Info size={18} aria-hidden="true" />
-          <span>{recorderErrorText[recorder.error]}</span>
-        </p>
-      )}
-
-          <div className="running-recording-note" role="note"><Info size={15} aria-hidden="true" /><p>Keep Kinset open and your screen on while recording. Locking the phone can interrupt your route.</p></div>
-          <p className="running-privacy"><LockKeyhole size={13} aria-hidden="true" /><span>Location starts when you do. Routes stay on this device.</span></p>
-        </div>
-      </div>
-
-      {manual && (
-        <ManualRun
-          owner={owner}
-          unit={unit}
-          onClose={() => setManual(false)}
-          onSaved={async () => {
-            setHistory(await loadRuns(owner));
-            setManual(false);
-          }}
-        />
-      )}
-
-      <div className="running-history-heading"><div><h2>Activity <span className="tabular">{String(history.length).padStart(2, "0")}</span></h2></div><button className="quiet" onClick={() => setManual(true)}><Plus size={17} aria-hidden="true" /> Add a run</button></div>
-      {history.length === 0 ? (
-        <div className="empty-inline running-empty">
-          <div><strong>No activities yet.</strong><p>Record a run or walk, or add one you have finished.</p></div>
-        </div>
-      ) : (
-        <ul className="rule-list running-history">
-          {history.map((activity) => {
-            const metres = runDistance(activity);
-            const seconds = activeSeconds(activity);
-            return (
-              <li key={activity.id}>
-                <button onClick={() => setViewing(activity)}>
-                  <span className="rule-index tabular">
-                    {activity.source === "manual" ? <Pencil size={16} aria-label="Entered by hand" /> : <Footprints size={18} aria-label="Recorded" />}
-                  </span>
-                  <span className="rule-name">
-                    <strong>{activity.title}</strong>
-                    <small>
-                      {new Date(activity.startedAt).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                      {activity.source === "manual" ? " · entered by hand" : ""}
-                    </small>
-                  </span>
-                  <span className="rule-value tabular">
-                    <strong>{formatDistance(metres, unit)}</strong><small>{formatClock(seconds)}</small>
-                  </span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+  return <div className="run-log">
+    <header className="editorial-heading"><h1>Run & walk</h1></header>
+    <div className="run-log-layout">
+      <section className="run-log-entry" aria-label="Log a completed activity">
+        <div className="run-log-type" role="group" aria-label="Activity type">{(["run", "walk"] as const).map(type => <button key={type} aria-pressed={activityType === type} onClick={() => { setActivityType(type); setSaved(false); }}>{type === "run" ? "Run" : "Walk"}</button>)}</div>
+        {saved ? <div className="run-log-saved"><Check size={32}/><h2>{activityType === "run" ? "Run saved" : "Walk saved"}</h2><button className="quiet" onClick={() => setSaved(false)}>Add another<ArrowRight size={18}/></button></div> : <RunLogForm key={activityType} owner={owner} unit={unit} type={activityType} onSaved={runs => { setHistory(runs); setSaved(true); }}/>}
+      </section>
+      {history.length > 0 && <section className="run-log-history"><h2>History</h2><ul>{history.map(activity => {
+        const metres = runDistance(activity);
+        return <li key={activity.id}><button onClick={() => setViewing(activity)}><span><strong>{activity.title}</strong><small>{new Date(activity.startedAt).toLocaleDateString(undefined, { month:"short", day:"numeric" })}</small></span><span><strong>{formatClock(activeSeconds(activity))}</strong>{metres > 0 && <small>{formatDistance(metres, unit)}</small>}</span><ChevronRight size={18}/></button></li>;
+      })}</ul></section>}
     </div>
-  );
+  </div>;
 }
 
 /** A completed activity: route, the numbers, splits and what was not captured. */
@@ -279,7 +69,7 @@ function RunSummary({
   const rejected = Object.values(activity.rejected).reduce((n, v) => n + (v ?? 0), 0);
 
   return (
-    <div className="run-summary running-studio running-record">
+    <div className="run-log-summary">
       <button className="quiet back" onClick={onBack}>
         <ArrowLeft size={15} aria-hidden="true" /> All activity
       </button>
@@ -292,29 +82,12 @@ function RunSummary({
         })}
       </p>
 
-      <dl className="summary-stats running-summary-stats">
-        <div>
-          <dt>Distance</dt>
-          <dd className="tabular">{formatDistance(metres, unit)}</dd>
-        </div>
-        <div>
-          <dt>Time</dt>
-          <dd className="tabular">{formatClock(seconds)}</dd>
-        </div>
-        <div>
-          <dt>Avg pace</dt>
-          <dd className="tabular">
-            {formatPace(averagePace(metres, seconds, unit), unit)}
-          </dd>
-        </div>
+      <dl className="run-log-stats">
+        <div><dt>Time</dt><dd>{formatClock(seconds)}</dd></div>
+        {metres > 0 && <><div><dt>Distance</dt><dd>{formatDistance(metres, unit)}</dd></div><div><dt>Avg pace</dt><dd>{formatPace(averagePace(metres, seconds, unit), unit)}</dd></div></>}
       </dl>
 
-      {activity.source === "manual" ? (
-        <p className="fine">
-          Entered by hand. There is no recorded route, and the distance is the figure you
-          typed rather than a measured one.
-        </p>
-      ) : (
+      {activity.source === "gps" && (
         <>
           <div className="running-route-heading"><span><MapPin size={14} aria-hidden="true" /> Your route</span><small>{trim ? "ENDS HIDDEN" : "FULL ROUTE"}</small></div>
           <RouteMap
@@ -399,94 +172,42 @@ function RunSummary({
 
       <button className="quiet danger" onClick={onDelete}>
         <Trash2 size={16} aria-hidden="true" />
-        Delete this run and its route
+        Delete {activity.type}
       </button>
     </div>
   );
 }
 
-/** Hand-entered activity, for a run recorded on something else or not at all. */
-function ManualRun({
-  owner,
-  unit,
-  onClose,
-  onSaved,
-}: {
-  owner: string;
-  unit: DistanceUnit;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [distance, setDistance] = useState("");
+function RunLogForm({ owner, unit, type, onSaved }: { owner:string; unit:DistanceUnit; type:RunActivity["type"]; onSaved:(runs:RunActivity[]) => void }) {
   const [minutes, setMinutes] = useState("");
-  const [title, setTitle] = useState("Run");
+  const [distance, setDistance] = useState("");
   const [error, setError] = useState("");
-
-  return (
-    <Sheet title="Add a run" onClose={onClose}>
-    <section className="running-manual">
-      <p className="running-manual-intro">Log a completed run using its distance and time.</p>
-      <label className="field">
-        <span>Title</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} />
-      </label>
-      <div className="running-manual-numbers"><label className="field">
-        <span>Distance ({unit})</span>
-        <input
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="0.01"
-          value={distance}
-          onChange={(e) => setDistance(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>Time (minutes)</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min="1"
-          value={minutes}
-          onChange={(e) => setMinutes(e.target.value)}
-        />
-      </label></div>
-      {error && (
-        <p role="alert" className="session-error">
-          {error}
-        </p>
-      )}
-      <p className="fine">
-        Pace is calculated from your distance and time. No route is added.
-      </p>
-      <button
-        className="primary"
-        onClick={async () => {
-          const d = Number(distance);
-          const m = Number(minutes);
-          if (!(d > 0) || !(m > 0)) {
-            setError("Enter a distance and a time greater than zero.");
-            return;
-          }
-          const run = newRun("run", "manual");
-          await commitRun(owner, {
-            ...run,
-            title: title.trim() || "Run",
-            finishedAt: new Date().toISOString(),
-            manualDistance: d * (unit === "km" ? 1000 : 1609.344),
-            manualSeconds: m * 60,
-          });
-          onSaved();
-        }}
-      >
-        Save run
-      </button>
-      <button className="quiet" onClick={onClose}>
-        Cancel
-      </button>
-    </section>
-    </Sheet>
-  );
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const retry = useRef<RunActivity | null>(null);
+  return <form className="run-log-form" onSubmit={async event => {
+    event.preventDefault();
+    if (pending.current) return;
+    try {
+      const activity = createRunLog(type, minutes, distance, unit);
+      // Reuse the ID if a storage write succeeded before a later step failed.
+      if (retry.current) activity.id = retry.current.id;
+      retry.current = activity;
+      pending.current = true; setSaving(true); setError("");
+      const runs = await commitRun(owner, activity);
+      onSaved(runs);
+    } catch (failure) {
+      setError(failure instanceof RangeError ? failure.message : "Could not save. Try again.");
+    } finally { pending.current = false; setSaving(false); }
+  }}>
+    <div className="run-log-duration">
+      <img src={`${import.meta.env.BASE_URL}images/editorial/running.jpg`} alt=""/>
+      <label><span>Time</span><span className="run-log-time-value"><input className="run-log-value" aria-label="Time in minutes" type="text" inputMode="decimal" placeholder="0" value={minutes} onChange={event => { setMinutes(event.target.value.replace(/^0+(?=\d)/, "")); setError(""); }} autoComplete="off" maxLength={6}/><span>min</span></span></label>
+    </div>
+    <label className="run-log-distance"><span>Distance <small>optional</small></span><span><input aria-label={`Distance in ${unit} (optional)`} type="text" inputMode="decimal" value={distance} onChange={event => { setDistance(event.target.value); setError(""); }} placeholder="—" autoComplete="off" maxLength={8}/><span>{unit}</span></span></label>
+    {error && <p className="session-error" role="alert">{error}</p>}
+    <button className="home-start" disabled={saving}>{saving ? "Saving…" : `Save ${type}`}<Check size={22}/></button>
+  </form>;
 }
 
 export default Run;

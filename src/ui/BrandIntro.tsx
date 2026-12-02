@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import "./brand-intro.css";
 
 /**
- * The cold open, shown once per tab before sign-in.
+ * The cold open, shown once per tab before name entry.
  *
  * Two beats: the K tears in, white on black, then the rest of the wordmark slides out
  * from behind it.
@@ -36,7 +36,7 @@ export function BrandIntro({
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     // Reduced motion gets the mark, still, and a short fade. Nothing is lost: the
-    // animation carries nothing the sign-in screen does not.
+    // animation carries nothing the name entry screen does not.
     const reduced = motion.matches;
     const scale = slow ? 6 : 1;
     // The page starts arriving while the overlay is still fading, so the two overlap
@@ -72,7 +72,7 @@ export function BrandIntro({
       className={slow ? "brand-intro bi-slow" : "brand-intro"}
       role="status"
       aria-label="Kinset"
-      // A tap anywhere skips it, so it never stands between someone and signing in.
+      // A tap anywhere skips it, so it never stands between someone and opening their training.
       onClick={() => {
         if (done.current) return;
         done.current = true;
