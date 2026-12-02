@@ -63,6 +63,9 @@ describe("a beginner walking the ladder", () => {
     expect(trainingLevel(journal, now)).toBe("novice");
   });
 
+  // Sixty simulated weeks, each one built from scratch: a few seconds of real work
+  // rather than a hang. It fits inside the default budget on a developer machine and
+  // does not on a shared CI runner, so the budget is stated instead of discovered.
   test("reaches developing, then intermediate, and never skips a rung", () => {
     const seen: TrainingLevel[] = [];
     for (let weeks = 1; weeks <= 60; weeks += 1) {
@@ -76,7 +79,7 @@ describe("a beginner walking the ladder", () => {
       expect(trainingLevels.indexOf(seen[i])).toBe(trainingLevels.indexOf(seen[i - 1]) + 1);
     expect(seen).toContain("developing");
     expect(seen).toContain("intermediate");
-  });
+  }, 30_000);
 
   test("turning up without adding weight does not advance you", () => {
     const attending = run(beginner, 30, { plateauAfter: 8 });

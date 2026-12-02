@@ -267,6 +267,8 @@ describe("finishing a program hands over the next one", () => {
    * The app's own finish path, replayed one session at a time. Advancement is blocks
    * completed, so what this proves is the loop: train a program, finish it, get the next.
    */
+  // Several programs' worth of sessions end to end; slower than the default budget
+  // allows on CI hardware, so it carries its own.
   test("training through several blocks keeps handing over new programs", () => {
     const weeks = 60;
     const { journal } = simulate({
@@ -286,7 +288,7 @@ describe("finishing a program hands over the next one", () => {
     // One plan per block handed over, not one per session.
     expect(live.plans!.length).toBe(completedBlocks(live).length + 1);
     expect(trainingLevel(live, simulatedNow({ weeks }))).not.toBe("novice");
-  });
+  }, 30_000);
 });
 
 describe("the volume model's own arithmetic", () => {
