@@ -490,7 +490,6 @@ body .shell .training-overview .prog-mini-stat small { font-size:.875rem; }
 .training-overview .prog-period-breakdown { margin-top:22px; padding:0; background:none; border:0; }
 .training-overview .prog-period-breakdown>summary { min-height:44px; font-size:.875rem; color:var(--muted); cursor:pointer; }
 @media(min-width:1000px) { .training-overview { padding:32px; } .training-overview-body { display:grid; grid-template-columns:1.4fr 1fr; gap:40px; align-items:center; } }
-@media(max-width:600px) { .setup-submit { position:sticky; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:2; box-shadow:0 0 0 8px var(--canvas)!important; } }
 .library-basics-link { margin:0 0 24px; }
 .training-basics { max-width:60ch; }
 .training-basics section { margin-bottom:32px; }

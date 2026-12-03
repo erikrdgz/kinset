@@ -1,5 +1,7 @@
 /* Shared palette, typography, spacing and interaction tokens. */
 :root {
+  /* Set from visualViewport; 0 wherever there is no software keyboard. */
+  --keyboard-inset: 0px;
   /* Surfaces, darkest to lightest. */
   --canvas: #0a0a0a;
   --canvas-deep: #060606;

@@ -13,6 +13,9 @@ import "./ui/select.css";
 import "./ui/focus.css";
 import "./ui/lift.css";
 import "./ui/composition.css";
+import { trackKeyboardInset } from "./ui/keyboardInset";
+
+trackKeyboardInset();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

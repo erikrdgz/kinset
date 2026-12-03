@@ -1599,3 +1599,125 @@ body .shell .topbar {
   body .shell .topbar { height:calc(64px + env(safe-area-inset-top)); }
   body .shell .tabbar { padding-top:calc(32px + env(safe-area-inset-top)); }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   What the logging screen is for.
+
+   One thing is happening on this screen: a number is being entered and a set is
+   being committed. Everything else — which exercise, which set of how many, the
+   rest timer, the way into the whole workout — is there to be glanced at, not read.
+   The two figures and the slide are the screen; the rest stands back.
+   ───────────────────────────────────────────────────────────────────────────── */
+/* The name of the lift and the count of sets are context the lifter already has in
+   their head. They stay legible and stop competing with the weight. */
+body .lift-context h1 { font-size:clamp(1.25rem,5.5vw,1.5rem); line-height:1.15; }
+body .lift-sets { padding-top:var(--s2); }
+body .lift-sets-count { font-size:1.125rem; }
+body .lift-sets-pips>span { width:20px; height:4px; }
+/* Reviewing the whole workout is a thing you do between exercises or at the end, so
+   it sits at the foot of the screen at the weight of a footnote rather than as a
+   full row competing with the gesture that logs the set. */
+body .lift-below { gap:var(--s1); }
+body .lift-review { min-height:32px; padding:0; gap:var(--s2); font-size:.75rem; letter-spacing:.08em; opacity:.7; }
+body .lift-review svg { width:14px; height:14px; }
+body .lift-rest { min-height:52px; }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Room for the software keyboard.
+
+   iOS draws the keyboard over the page instead of shrinking it, so a screen whose
+   primary action sits at its bottom edge loses that action the moment a field takes
+   focus. The weight step of setup is the worst case: a numeric keypad has no return
+   key, so with Continue behind the keyboard there is no way forward at all.
+
+   --keyboard-inset is the covered height, published from visualViewport, and
+   [data-keyboard] marks that there is one. Screens that own their bottom edge fit
+   themselves into what is left rather than reserving room below it: padding alone
+   only makes the page long enough to scroll to the action, and iOS scrolls far
+   enough to show the field, not the button underneath it.
+   ───────────────────────────────────────────────────────────────────────────── */
+/* The step becomes exactly as tall as the keypad leaves it, and lays itself out to
+   fill that. Its own bottom padding goes: the action row below carries the home
+   indicator's inset instead. */
+html[data-keyboard] body .setup {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--keyboard-inset));
+  padding-top: var(--s3);
+  padding-bottom: 0;
+}
+/* The wordmark is the one thing on a setup step that is not the step. The step's own
+   progress bar stays; the brand stands down until the keypad closes. */
+html[data-keyboard] body .setup-top { display: none; }
+/* The rhythm between question, answer and action is set for a whole screen. On half
+   of one it closes up rather than pushing the action under the keypad. */
+html[data-keyboard] body .setup-ask { gap: var(--s3); }
+html[data-keyboard] body .setup-answer { gap: var(--s4); }
+html[data-keyboard] body .setup-actions { padding-top: var(--s4); }
+/* The question's band is sized to hold the answer comfortably on a full screen. With
+   the keypad up there is no comfortable, so it gives back everything it was holding
+   in reserve and takes instead whatever the step has left over. */
+html[data-keyboard] body .setup-slide-area { min-height: 0; }
+html[data-keyboard] body .setup-stage { flex: 1 0 auto; min-height: 0; }
+/* Those bands are minmax(0,1fr) rows, free to shrink past their own content, which is
+   how the answer ends up printed over Continue rather than above it. Giving them a
+   floor of their own content means they still take the slack on a step that has some
+   — keeping the question, the answer and the action evenly apart — and the worst case
+   is a page that scrolls rather than two things in one place. */
+html[data-keyboard] body .setup-stage,
+html[data-keyboard] body .setup-question { grid-template-rows: minmax(min-content, 1fr) auto; }
+html[data-keyboard] body .setup-slide { grid-template-rows: minmax(min-content, 1fr); }
+/* The answer is display type sized from the width of the stage, so on half a screen
+   it still asks for 7rem and pushes the question off the top while it sits flush
+   against Continue. Capping it against the height that is actually left keeps the
+   question, the answer and the action apart on any phone.
+
+   The cap lands on font-size rather than on --hero-size, because Safari drops the
+   whole custom property when a container-query unit is nested inside min(); letting
+   --hero-size resolve first and capping the result keeps both engines honest. */
+html[data-keyboard] body .setup .hero[data-kind=text] .hero-fit::after,
+html[data-keyboard] body .setup .hero[data-kind=text] .hero-input {
+  font-size: min(var(--hero-size), calc((100svh - var(--keyboard-inset)) * .17));
+}
+html[data-keyboard] body .setup .hero[data-kind=number] .hero-fit::after,
+html[data-keyboard] body .setup .hero[data-kind=number] .hero-input {
+  font-size: min(var(--hero-size), calc((100svh - var(--keyboard-inset)) * .2));
+}
+/* The home indicator is behind the keypad while it is up, so its inset is dead space. */
+html[data-keyboard] body .setup-actions { padding-bottom: var(--s4); }
+/* The workout screen is exactly one viewport tall and lays itself out to fill that,
+   so padding is the wrong lever here: reserving the keyboard's height inside a fixed
+   height squeezes the number card until it clips its own reps digit. Taking the
+   height down instead re-lays the whole screen into what is actually visible, which
+   keeps the title, the figures and the slide control all on screen together. */
+body .lift-screen {
+  min-height: calc(100svh - var(--keyboard-inset));
+  height: calc(100svh - var(--keyboard-inset));
+}
+/* Halving the height is not enough on its own, because the figures on this screen are
+   sized from viewport width and give none of it back: the weight alone is 13rem tall.
+   So while the keypad is up the screen carries the two figures and the way forward,
+   and everything that is context rather than the number being typed stands down until
+   the keypad closes: which exercise, which set of how many, the rep target, the rest
+   timer and the way to the review. The figures are then capped against what is
+   actually left rather than a guessed step, so the same rule holds on any phone. */
+html[data-keyboard] body .lift-context,
+html[data-keyboard] body .lift-sets,
+html[data-keyboard] body .lift-below,
+html[data-keyboard] body .lift-reps .lift-target { display:none; }
+html[data-keyboard] body .shell .lift-weight-value input.lift-value,
+html[data-keyboard] body .shell .lift-weight-value input.lift-value[data-long],
+html[data-keyboard] body .shell .lift-weight-value input.lift-value[data-digits="3"] {
+  font-size: min(clamp(8rem,47vw,13rem), calc((100svh - var(--keyboard-inset)) * .24));
+}
+html[data-keyboard] body .shell .lift-reps-value input.lift-value,
+html[data-keyboard] body .shell .lift-reps-value input.lift-value[data-long] {
+  font-size: min(clamp(4.5rem,22vw,6rem), calc((100svh - var(--keyboard-inset)) * .11));
+}
+html[data-keyboard] body .shell .lift-set[data-bodyweight] .lift-reps-value input.lift-value {
+  font-size: min(clamp(8rem,47vw,13rem), calc((100svh - var(--keyboard-inset)) * .24));
+}
+
+/* The drawer is already pinned to the bottom of the window, so the keyboard covers it
+   outright; vaul repositions the sheet itself, and this keeps its footer reachable. */
+body .kinset-drawer { max-height: calc(88svh - var(--keyboard-inset)); }
