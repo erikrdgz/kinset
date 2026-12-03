@@ -173,7 +173,7 @@ small {
   color: var(--orange);
 }
 .loading {
-  min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -196,7 +196,7 @@ small {
   grid-template-columns: 1.2fr 1fr;
   align-items: center;
   gap: 12%;
-  min-height: calc(100vh - 180px);
+  min-height: calc(100svh - 180px);
 }
 .auth-story h1 {
   font-size: clamp(5rem, 9vw, 8.5rem);
@@ -413,7 +413,7 @@ details summary {
   max-width: 1080px;
   padding: 34px 42px 55px;
   margin: auto;
-  min-height: calc(100vh - 150px);
+  min-height: calc(100svh - 150px);
 }
 .page-heading {
   display: flex;

@@ -3,7 +3,7 @@ body:has(.lift-screen) { overscroll-behavior:none; }
 body .shell[data-session] { padding:0; min-height:100dvh; }
 body .shell[data-session] .workspace { padding:0; max-width:none; min-height:0; }
 body .shell[data-session] .route-stage { min-height:0; }
-body .lift-screen { width:100%; max-width:540px; min-height:100svh; height:100dvh; margin:auto; display:flex; flex-direction:column; gap:16px; padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+body .lift-screen { width:100%; max-width:540px; min-height:100svh; height:100svh; margin:auto; display:flex; flex-direction:column; gap:16px; padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
 .lift-top { display:flex; align-items:center; justify-content:space-between; min-height:44px; flex-shrink:0; gap:12px; }
 .lift-top>span { font-size:1rem; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body .lift-icon { width:44px; height:44px; min-height:44px; display:grid; place-items:center; padding:0; border:0; background:none; color:var(--ink); border-radius:50%; flex-shrink:0; }
@@ -82,8 +82,8 @@ body .sheet-action { width:100%; display:flex; align-items:center; justify-conte
 .rest-choices [aria-pressed=true] { border-color:var(--accent); }
 /* The drawer owns scrolling. Its fixed header and grab handle never move with the guide. */
 .kinset-drawer-overlay { position:fixed; inset:0; background:#0009; z-index:100; }
-.kinset-drawer { position:fixed; inset:auto 0 0; z-index:101; width:100%; max-width:640px; max-height:88dvh; margin:0 auto; display:flex; flex-direction:column; padding:16px 0 0; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-bottom:0; border-radius:var(--r-sheet) var(--r-sheet) 0 0; outline:none; box-shadow:0 -16px 80px #0006; }
-.kinset-drawer[data-tall] { height:88dvh; }
+.kinset-drawer { position:fixed; inset:auto 0 0; z-index:101; width:100%; max-width:640px; max-height:88svh; margin:0 auto; display:flex; flex-direction:column; padding:16px 0 0; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-bottom:0; border-radius:var(--r-sheet) var(--r-sheet) 0 0; outline:none; box-shadow:0 -16px 80px #0006; }
+.kinset-drawer[data-tall] { height:88svh; }
 .kinset-drawer [data-vaul-handle] { background:var(--border-strong); margin:0 auto 14px; flex-shrink:0; }
 .kinset-drawer .sheet-head { margin:0; padding:0 24px 16px; flex-shrink:0; align-items:center; }
 .kinset-drawer .sheet-head h2 { font-family:var(--font-ui); font-size:1.375rem; line-height:1.2; font-weight:700; letter-spacing:-.035em; text-transform:none; margin:0; }

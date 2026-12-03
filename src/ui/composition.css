@@ -394,7 +394,7 @@ body .slide-finish[data-tone=primary] .slide-finish-fill { background:#00000012;
 .review-incomplete { min-height:36px; }
 .home-finished { justify-content:center; align-items:center; }
 body .home-next-workout { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; margin-top:8px; padding:8px; border:0; background:none; color:var(--ink); font-size:.875rem; }
-.workout-celebration { position:fixed; inset:0; z-index:200; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border:0; border-radius:0; padding:32px 24px max(32px,env(safe-area-inset-bottom)); background:transparent; color:var(--accent-ink); isolation:isolate; overflow:hidden; outline:none; }
+.workout-celebration { position:fixed; inset:0; z-index:200; width:100%; max-width:none; height:100svh; max-height:none; margin:0; border:0; border-radius:0; padding:32px 24px max(32px,env(safe-area-inset-bottom)); background:transparent; color:var(--accent-ink); isolation:isolate; overflow:hidden; outline:none; }
 .workout-celebration[open] { display:grid; grid-template-rows:1fr auto; justify-items:center; }
 .workout-celebration::backdrop { background:transparent; }
 .workout-celebration-disc { position:absolute; inset:0; z-index:-1; background:var(--accent); clip-path:circle(16px at 50% 50%); animation:workout-bloom 500ms var(--ease-out) forwards; }

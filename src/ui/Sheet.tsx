@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Drawer } from 'vaul';
 import { ChevronLeft, X } from 'lucide-react';
 
-/** One scroll surface; dragging is confined to the handle so reading never dismisses it. */
+/**
+ * One scroll surface; dragging is confined to the handle so reading never dismisses it.
+ *
+ * repositionInputs is left at its default. It was disabled here, which is what makes a
+ * sheet slide out from under you on iOS: focusing a field inside one lets the software
+ * keyboard scroll the page while the sheet stays pinned, and Settings is a drawer full
+ * of fields.
+ */
 export function Sheet({ title, children, footer, onClose, onBack, tall = false, labelledBy }: {
   title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; onBack?: () => void; tall?: boolean; labelledBy?: string;
 }) {
@@ -16,7 +23,7 @@ export function Sheet({ title, children, footer, onClose, onBack, tall = false, 
     const timer = window.setTimeout(() => close.current(), reduced ? 100 : 320);
     return () => clearTimeout(timer);
   }, [open]);
-  return <Drawer.Root open={open} onOpenChange={setOpen} autoFocus handleOnly repositionInputs={false}>
+  return <Drawer.Root open={open} onOpenChange={setOpen} autoFocus handleOnly>
     <Drawer.Portal>
       <Drawer.Overlay className="kinset-drawer-overlay" />
       <Drawer.Content className="kinset-drawer" data-tall={tall || undefined} aria-describedby={undefined} onCloseAutoFocus={event => {

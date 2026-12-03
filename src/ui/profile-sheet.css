@@ -252,8 +252,8 @@
 
 /* Drilling into settings grows the same drawer rather than opening a screen. */
 .sheet-backdrop[data-tall] .sheet {
-  block-size: 88dvh;
-  max-block-size: 88dvh;
+  block-size: 88svh;
+  max-block-size: 88svh;
 }
 
 .sheet-back {
